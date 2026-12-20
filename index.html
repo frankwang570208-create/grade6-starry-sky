@@ -1,0 +1,2551 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>六年級自然｜星空的奧秘互動學習網</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    :root { --background: #0b1120; --card: #111b33; --border: #24355a; --card-border: #1e2d4d; --foreground: #f1f5f9; --muted-foreground: #94a3b8; --primary: #38bdf8; --primary-foreground: #082f49; --success: #4ade80; --error: #f87171; } body { font-family: 'Microsoft JhengHei', 'Noto Sans TC', system-ui, sans-serif; background: #0b1120 !important; padding: 16px !important; min-height: 100vh; }
+    .tab-btn {
+      transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .season-btn[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .pill-btn[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    canvas {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    input[type="range"] {
+      accent-color: var(--primary);
+    }
+  </style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5 min-w-0 max-w-5xl mx-auto">
+    <!-- Top Header & Single-Page Tab Bar -->
+    <header class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold shrink-0">★</span>
+        <div class="min-w-0">
+          <h1 class="text-sm font-bold leading-tight truncate">六年級自然｜星空的奧秘</h1>
+          <p class="text-xs text-[var(--muted-foreground)] leading-tight truncate">台灣北緯 23.5° 互動星空實驗室（單頁切換）</p>
+        </div>
+      </div>
+
+      <nav role="tablist" aria-label="學習單元" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-0.5">
+        <button id="tab-planisphere" role="tab" aria-selected="true" onclick="switchTab('planisphere')"
+          class="tab-btn px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium cursor-pointer">
+          🔭 星座盤操作
+        </button>
+        <button id="tab-seasons" role="tab" aria-selected="false" onclick="switchTab('seasons')"
+          class="tab-btn px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium cursor-pointer">
+          ✨ 四季星空
+        </button>
+        <button id="tab-polaris" role="tab" aria-selected="false" onclick="switchTab('polaris')"
+          class="tab-btn px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium cursor-pointer">
+          🧭 找北極星
+        </button>
+        <button id="tab-quiz" role="tab" aria-selected="false" onclick="switchTab('quiz')"
+          class="tab-btn px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium cursor-pointer">
+          📝 觀星小測驗
+        </button>
+      </nav>
+    </header>
+
+    <!-- ==================== PANEL 1: 星座盤操作 ==================== -->
+    <section id="panel-planisphere" role="tabpanel" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+      <!-- Left: Authentic Hanlin-Style Dual-Rotatable Planisphere Canvas -->
+      <div class="md:col-span-7 flex flex-col items-center gap-2 min-w-0">
+        <div class="relative w-full max-w-[465px] aspect-square rounded-xl overflow-hidden border border-[var(--border)] bg-[#081226] shadow-sm">
+          <canvas id="planisphereCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+          <div class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded bg-black/65 text-[#fde68a] text-xs font-mono pointer-events-none">
+            <span id="pl-badge-datetime">2月3日 03:00</span>
+          </div>
+          <div class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded bg-black/65 text-[#e0f2fe] text-xs pointer-events-none">
+            面朝 <span id="pl-badge-facing">北方</span>
+          </div>
+        </div>
+        <div id="pl-drag-hint" class="text-xs text-[var(--muted-foreground)] text-center">
+          拖曳彩色盤轉「內盤」・拖曳藍殼轉「外盤方位」
+        </div>
+
+        <!-- Direct Spin & Drag Mode Bar -->
+        <div class="flex flex-wrap items-center justify-center gap-1.5 text-xs">
+          <button id="btn-pl-play" onclick="togglePlanispherePlay()"
+            class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] font-medium cursor-pointer">
+            ▶ 播放東升西落
+          </button>
+          <button onclick="nudgePlanisphere(-60)" title="內盤倒轉 1 小時"
+            class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] cursor-pointer">
+            ↻ 內盤-1時
+          </button>
+          <button onclick="nudgePlanisphere(60)" title="內盤轉動 +1 小時"
+            class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] cursor-pointer">
+            ↺ 內盤+1時
+          </button>
+          <button onclick="togglePlGuide()"
+            class="px-2 py-1 rounded-md border border-[#f59e0b] bg-[#f59e0b]/15 text-[var(--foreground)] font-medium cursor-pointer">
+            📖 說明
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Previous Sliders + Facing Rotation + Hanlin Layers & Zoom -->
+      <div class="md:col-span-5 space-y-2 min-w-0">
+        <!-- Step 1 & Step 2: Rotate Inner Wheel (Date/Time) & Outer Sleeve (Facing) -->
+        <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--card)] space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold">步驟 1：轉動內盤（對準日期與時刻）</span>
+            <div class="flex gap-1">
+              <button onclick="setPlPreset(5, 5, 21)" class="px-1.5 py-0.5 text-xs rounded border border-[#ec7ba7] hover:bg-[#ec7ba7]/20 cursor-pointer">春</button>
+              <button onclick="setPlPreset(8, 5, 21)" class="px-1.5 py-0.5 text-xs rounded border border-[#b9d52e] hover:bg-[#b9d52e]/20 cursor-pointer">夏</button>
+              <button onclick="setPlPreset(11, 5, 21)" class="px-1.5 py-0.5 text-xs rounded border border-[#f4a53d] hover:bg-[#f4a53d]/20 cursor-pointer">秋</button>
+              <button onclick="setPlPreset(1, 20, 21)" class="px-1.5 py-0.5 text-xs rounded border border-[#5ec2e8] hover:bg-[#5ec2e8]/20 cursor-pointer">冬</button>
+            </div>
+          </div>
+
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs">
+              <label for="pl-date" class="text-[var(--muted-foreground)]">觀測日期（彩色月份／白色日期盤）</label>
+              <span id="pl-date-val" class="font-mono font-semibold">2月3日</span>
+            </div>
+            <input id="pl-date" type="range" min="1" max="365" value="34" class="w-full" oninput="onPlSliderChange()" />
+          </div>
+
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs">
+              <label for="pl-time" class="text-[var(--muted-foreground)]">觀測時刻（對準外盤半圓時刻）</label>
+              <span id="pl-time-val" class="font-mono font-semibold">03:00</span>
+            </div>
+            <input id="pl-time" type="range" min="0" max="1435" step="5" value="180" class="w-full" oninput="onPlSliderChange()" />
+          </div>
+
+          <!-- Step 2: Rotate Outer Sleeve (Facing Direction) -->
+          <div class="pt-1.5 border-t border-[var(--card-border)] space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold">步驟 2：轉動外盤（面朝方位靠向自己）</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5 text-xs">
+              <button id="face-N" aria-pressed="true" onclick="setPlFacing('N')" class="pill-btn py-1 rounded-md border border-[var(--border)] bg-transparent cursor-pointer">朝北</button>
+              <button id="face-S" aria-pressed="false" onclick="setPlFacing('S')" class="pill-btn py-1 rounded-md border border-[var(--border)] bg-transparent cursor-pointer">朝南</button>
+              <button id="face-E" aria-pressed="false" onclick="setPlFacing('E')" class="pill-btn py-1 rounded-md border border-[var(--border)] bg-transparent cursor-pointer">朝東</button>
+              <button id="face-W" aria-pressed="false" onclick="setPlFacing('W')" class="pill-btn py-1 rounded-md border border-[var(--border)] bg-transparent cursor-pointer">朝西</button>
+            </div>
+          </div>
+
+          <!-- Hanlin Layers, Constellation Focus & Zoom -->
+          <div class="pt-1.5 border-t border-[var(--card-border)] space-y-2">
+            <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+              <label class="inline-flex items-center gap-1 cursor-pointer select-none">
+                <input id="chk-inner" type="checkbox" checked onchange="togglePlLayer('inner', this.checked)" class="w-3.5 h-3.5 accent-[var(--primary)] cursor-pointer" />
+                <span>內盤</span>
+              </label>
+              <label class="inline-flex items-center gap-1 cursor-pointer select-none">
+                <input id="chk-outer" type="checkbox" checked onchange="togglePlLayer('outer', this.checked)" class="w-3.5 h-3.5 accent-[var(--primary)] cursor-pointer" />
+                <span>外盤</span>
+              </label>
+              <label class="inline-flex items-center gap-1 cursor-pointer select-none">
+                <input id="chk-ecliptic" type="checkbox" checked onchange="togglePlLayer('ecliptic', this.checked)" class="w-3.5 h-3.5 accent-[#eab308] cursor-pointer" />
+                <span>黃道</span>
+              </label>
+              <label class="inline-flex items-center gap-1 cursor-pointer select-none">
+                <input id="chk-equator" type="checkbox" checked onchange="togglePlLayer('equator', this.checked)" class="w-3.5 h-3.5 accent-[#dc2626] cursor-pointer" />
+                <span>赤道</span>
+              </label>
+              <label class="inline-flex items-center gap-1 cursor-pointer select-none">
+                <input id="chk-altaz" type="checkbox" onchange="togglePlLayer('altaz', this.checked)" class="w-3.5 h-3.5 accent-[#38bdf8] cursor-pointer" />
+                <span>高度角透明片</span>
+              </label>
+            </div>
+
+            <div class="flex items-center gap-1.5 text-xs">
+              <select id="pl-const-select" onchange="focusConstellation(this.value)" aria-label="星座放大"
+                class="flex-1 min-w-0 px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs cursor-pointer">
+                <option value="">🔎 星座放大（全盤）</option>
+                <option value="uma">大熊座（北斗七星）</option>
+                <option value="umi">小熊座（北極星）</option>
+                <option value="cas">仙后座</option>
+                <option value="leo">獅子座（五帝座一）</option>
+                <option value="boo">牧夫座（大角星）</option>
+                <option value="vir">室女座（角宿一）</option>
+                <option value="lyr">天琴座（織女星）</option>
+                <option value="aql">天鷹座（牛郎星）</option>
+                <option value="cyg">天鵝座（天津四）</option>
+                <option value="sco">天蠍座（心宿二）</option>
+                <option value="peg">飛馬座（秋季四邊形）</option>
+                <option value="ori">獵戶座（參宿四／七）</option>
+                <option value="cma">大犬座（天狼星）</option>
+                <option value="cmi">小犬座（南河三）</option>
+                <option value="gem">雙子座（北河三）</option>
+                <option value="aur">御夫座（五車二）</option>
+                <option value="tau">金牛座（畢宿五）</option>
+              </select>
+              <button onclick="adjustPlZoom(0.25)" title="放大" class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-bold cursor-pointer">＋</button>
+              <button onclick="adjustPlZoom(-0.25)" title="縮小" class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-bold cursor-pointer">－</button>
+              <button onclick="resetPlView()" title="回原尺寸" class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer">復原</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Seasonal Month Band Legend -->
+        <div class="px-3 py-1.5 rounded-xl border border-[var(--card-border)] bg-[var(--card)] text-xs flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[var(--muted-foreground)]">
+          <span class="font-bold text-[var(--foreground)]">月份色帶：</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[#ec7ba7] inline-block"></span>春3-5月</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[#b9d52e] inline-block"></span>夏6-8月</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[#f4a53d] inline-block"></span>秋9-11月</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[#5ec2e8] inline-block"></span>冬12-2月</span>
+        </div>
+
+        <!-- Star Info / 4-Step Guide -->
+        <div id="pl-star-info" class="p-3 rounded-xl border border-[var(--border)] bg-[var(--card)] space-y-1">
+          <div class="text-xs font-bold text-[var(--primary)]">💡 雙盤真實模擬操作</div>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            • <strong class="text-[var(--foreground)]">轉動內盤</strong>：拖曳下方彩色月份／日期盤或拉動滑桿，將「日期」對準外盤「時刻」。<br>
+            • <strong class="text-[var(--foreground)]">轉動外盤</strong>：拖曳藍色外殼或點「朝北／南／東／西」，將面向的方位轉到下方靠近自己，高舉過頭即可對照星空！
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL 2: 四季星空 ==================== -->
+    <section id="panel-seasons" role="tabpanel" class="hidden grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+      <!-- Left: Season Star Map -->
+      <div class="md:col-span-7 flex flex-col items-center gap-2 min-w-0">
+        <!-- Season Selector -->
+        <div class="w-full grid grid-cols-4 gap-1.5 text-xs">
+          <button id="season-spring" aria-pressed="true" onclick="selectSeason('spring')"
+            class="season-btn py-1.5 px-2 rounded-lg border border-[var(--border)] bg-[var(--card)] font-medium cursor-pointer">🌸 春季星空</button>
+          <button id="season-summer" aria-pressed="false" onclick="selectSeason('summer')"
+            class="season-btn py-1.5 px-2 rounded-lg border border-[var(--border)] bg-[var(--card)] font-medium cursor-pointer">☀️ 夏季星空</button>
+          <button id="season-autumn" aria-pressed="false" onclick="selectSeason('autumn')"
+            class="season-btn py-1.5 px-2 rounded-lg border border-[var(--border)] bg-[var(--card)] font-medium cursor-pointer">🍁 秋季星空</button>
+          <button id="season-winter" aria-pressed="false" onclick="selectSeason('winter')"
+            class="season-btn py-1.5 px-2 rounded-lg border border-[var(--border)] bg-[var(--card)] font-medium cursor-pointer">❄️ 冬季星空</button>
+        </div>
+
+        <div class="relative w-full aspect-[4/3] max-h-[380px] rounded-2xl overflow-hidden border border-[var(--border)] bg-[#060b1c]">
+          <canvas id="seasonCanvas" class="w-full h-full block cursor-pointer"></canvas>
+          <div class="absolute top-2 left-2 px-2 py-1 rounded-md bg-black/65 text-[#fde68a] text-xs font-medium pointer-events-none" id="season-canvas-title">
+            春季星空（約 3～5 月 21:00）
+          </div>
+          <div class="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/60 text-[#cbd5e1] text-xs pointer-events-none">
+            點擊星圖上的亮星，認識星等與顏色
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-1.5 text-xs">
+          <button id="btn-sea-asterism" aria-pressed="true" onclick="toggleSeasonOption('asterism')"
+            class="pill-btn px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] cursor-pointer">
+            ✨ 標示大三角／幾何圖形
+          </button>
+          <button id="btn-sea-const" aria-pressed="true" onclick="toggleSeasonOption('constellations')"
+            class="pill-btn px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] cursor-pointer">
+            星座連線
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Season Guide & Bright Star Inspector -->
+      <div class="md:col-span-5 space-y-2.5 min-w-0">
+        <div id="season-summary-card" class="p-3 rounded-xl border border-[var(--border)] bg-[var(--card)] space-y-2"></div>
+
+        <!-- Clickable Featured Stars List -->
+        <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--card)] space-y-2">
+          <div class="text-xs font-bold">🌟 本季必認亮星與星座（點選高亮）</div>
+          <div id="season-star-list" class="grid grid-cols-2 gap-1.5"></div>
+          <div id="season-star-detail" class="pt-2 border-t border-[var(--card-border)] text-xs text-[var(--muted-foreground)] leading-relaxed"></div>
+        </div>
+
+        <!-- Magnitude & Color Mini Legend -->
+        <div class="px-3 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--card)] text-xs text-[var(--muted-foreground)] space-y-1">
+          <div class="font-semibold text-[var(--foreground)]">🎨 星等與顏色小秘密</div>
+          <p>數字越<strong class="text-[var(--foreground)]">小</strong>越亮（如天狼星 -1.5 等最亮，6 等為肉眼極限）；<span class="text-[#60a5fa] font-medium">藍白星</span>溫度最高，<span class="text-[#facc15] font-medium">黃星</span>次之，<span class="text-[#fb923c] font-medium">紅橘星</span>溫度較低。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL 3: 找北極星 ==================== -->
+    <section id="panel-polaris" role="tabpanel" class="hidden grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+      <!-- Left: Northern Sky Polaris Interactive Canvas -->
+      <div class="md:col-span-7 flex flex-col items-center gap-2 min-w-0">
+        <div class="relative w-full aspect-[4/3] max-h-[380px] rounded-2xl overflow-hidden border border-[var(--border)] bg-[#060b1c]">
+          <canvas id="polarisCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+          <div id="polaris-banner" class="absolute top-2 left-2 right-2 flex items-center justify-between gap-2 pointer-events-none">
+            <span id="polaris-status-pill" class="px-2.5 py-1 rounded-md bg-black/70 text-[#fde68a] text-xs font-medium">
+              教學模式：利用北斗七星找北極星（春夏適用）
+            </span>
+            <span id="polaris-score-pill" class="hidden px-2 py-1 rounded-md bg-black/70 text-[#86efac] text-xs font-mono font-bold">
+              答對：0 題
+            </span>
+          </div>
+          <div class="absolute bottom-2 left-2 right-2 flex justify-between items-center text-xs pointer-events-none">
+            <span class="px-2 py-0.5 rounded bg-black/65 text-[#cbd5e1]">面朝北方｜台灣北極星仰角約 23.5°～25°</span>
+          </div>
+        </div>
+
+        <!-- Mode & Animation Controls -->
+        <div class="flex flex-wrap items-center justify-center gap-1.5 text-xs">
+          <button id="pol-mode-dipper" aria-pressed="true" onclick="setPolarisMode('dipper')"
+            class="pill-btn px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] cursor-pointer">
+            🥄 北斗七星法（春夏）
+          </button>
+          <button id="pol-mode-cass" aria-pressed="false" onclick="setPolarisMode('cassiopeia')"
+            class="pill-btn px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] cursor-pointer">
+            🇼 仙后座法（秋冬）
+          </button>
+          <button id="pol-mode-challenge" aria-pressed="false" onclick="setPolarisMode('challenge')"
+            class="pill-btn px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] cursor-pointer">
+            🎯 實戰找找看
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Step-by-Step Guide / Challenge Feedback -->
+      <div class="md:col-span-5 space-y-2.5 min-w-0">
+        <!-- Learn Mode Panel -->
+        <div id="polaris-learn-panel" class="p-3 rounded-xl border border-[var(--border)] bg-[var(--card)] space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span id="pol-guide-title" class="text-xs font-bold">🥄 春夏：北斗七星 5 倍延伸法</span>
+            <span id="pol-step-badge" class="text-xs font-mono text-[var(--primary)] font-semibold">步驟 3 / 3</span>
+          </div>
+
+          <div id="pol-steps-list" class="space-y-1.5 text-xs"></div>
+
+          <div class="flex items-center gap-1.5 pt-1">
+            <button onclick="prevPolarisStep()" class="flex-1 py-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] text-xs font-medium cursor-pointer">
+              ← 上一步
+            </button>
+            <button onclick="nextPolarisStep()" class="flex-1 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium cursor-pointer">
+              下一步 →
+            </button>
+          </div>
+        </div>
+
+        <!-- Challenge Mode Panel -->
+        <div id="polaris-challenge-panel" class="hidden p-3 rounded-xl border border-[var(--border)] bg-[var(--card)] space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold">🎯 換你來找北極星！</span>
+            <button onclick="newPolarisChallenge()" class="px-2 py-0.5 rounded border border-[var(--border)] hover:border-[var(--primary)] text-xs cursor-pointer">換一題 ↻</button>
+          </div>
+          <p id="pol-challenge-prompt" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
+          <div id="pol-challenge-feedback" class="p-2.5 rounded-lg border border-[var(--card-border)] text-xs leading-relaxed">
+            請直接點擊左側星圖中你認為是「北極星」的那顆星！
+          </div>
+          <button onclick="toggleChallengeHint()" id="btn-pol-hint"
+            class="w-full py-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] text-xs font-medium cursor-pointer">
+            💡 顯示輔助延伸線
+          </button>
+        </div>
+
+        <!-- Diurnal Rotation Interactive Box -->
+        <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--card)] space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold">🔄 為什麼北極星幾乎不動？</span>
+            <button id="btn-pol-spin" onclick="togglePolarisSpin()"
+              class="px-2.5 py-1 rounded-md border border-[var(--border)] hover:border-[var(--primary)] text-xs font-medium cursor-pointer">
+              ▶ 模擬整夜旋轉
+            </button>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            地球自轉軸北端幾乎正對<strong class="text-[var(--foreground)]">北極星（小熊座 α，約 2 等星）</strong>。整夜裡北斗七星與仙后座都會繞著它<strong class="text-[var(--foreground)]">逆時針</strong>旋轉，只有北極星幾乎停在正北方！
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL 4: 觀星小測驗 ==================== -->
+    <section id="panel-quiz" role="tabpanel" class="hidden max-w-2xl mx-auto">
+      <div class="p-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] space-y-3">
+        <div class="flex items-center justify-between border-b border-[var(--card-border)] pb-2">
+          <div>
+            <h2 class="text-sm font-bold">📝 六年級《星空的奧秘》隨堂挑戰</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">檢驗星座盤、四季星空與找北極星的核心觀念</p>
+          </div>
+          <span id="quiz-progress" class="px-2.5 py-1 rounded-full border border-[var(--border)] text-xs font-mono font-bold">1 / 6</span>
+        </div>
+
+        <div id="quiz-body" class="space-y-3"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. ASTRONOMICAL CATALOG (Accurate J2000 RA in hours, Dec in degrees)
+    // =========================================================================
+    const STARS = {
+      // Polar / Ursa Minor
+      polaris:   { name: '北極星', en: 'Polaris', const: '小熊座', ra: 2.53, dec: 89.26, mag: 2.0, color: '#fef3c7', season: '全年', note: '又稱勾陳一，是 2 等星，並非全天最亮的星！因為位在地球自轉軸北端延伸線上，整夜幾乎不動，可指示正北方。' },
+      kochab:    { name: '帝星', en: 'Kochab', const: '小熊座', ra: 14.85, dec: 74.16, mag: 2.1, color: '#fdba74', season: '全年', note: '小熊座斗口亮星。' },
+      pherkad:   { name: '太子', en: 'Pherkad', const: '小熊座', ra: 15.35, dec: 71.83, mag: 3.0, color: '#e0f2fe', season: '全年', note: '小熊座斗口星。' },
+      yildun:    { name: '勾陳二', en: 'Yildun', const: '小熊座', ra: 17.54, dec: 86.59, mag: 4.3, color: '#e0f2fe', season: '全年', note: '小熊座斗柄星。' },
+      epsUMi:    { name: '勾陳三', en: 'ε UMi', const: '小熊座', ra: 16.77, dec: 82.04, mag: 4.2, color: '#fde68a', season: '全年', note: '小熊座斗柄星。' },
+      zetaUMi:   { name: '勾陳四', en: 'ζ UMi', const: '小熊座', ra: 15.73, dec: 77.79, mag: 4.3, color: '#e0f2fe', season: '全年', note: '小熊座斗柄星。' },
+      etaUMi:    { name: '勾陳五', en: 'η UMi', const: '小熊座', ra: 16.29, dec: 75.76, mag: 4.9, color: '#fef9c3', season: '全年', note: '小熊座斗底星。' },
+
+      // Ursa Major (Big Dipper)
+      dubhe:     { name: '天樞', en: 'Dubhe', const: '大熊座(北斗)', ra: 11.06, dec: 61.75, mag: 1.8, color: '#fed7aa', season: '春', note: '北斗七星斗口第一星，從「天璇」向「天樞」延伸 5 倍距離即可找到北極星！' },
+      merak:     { name: '天璇', en: 'Merak', const: '大熊座(北斗)', ra: 11.03, dec: 56.38, mag: 2.4, color: '#e0f2fe', season: '春', note: '北斗七星斗口第二星，與天樞合稱「指極星」。' },
+      phecda:    { name: '天璣', en: 'Phecda', const: '大熊座(北斗)', ra: 11.90, dec: 53.69, mag: 2.4, color: '#e0f2fe', season: '春', note: '北斗七星勺底星。' },
+      megrez:    { name: '天權', en: 'Megrez', const: '大熊座(北斗)', ra: 12.26, dec: 57.03, mag: 3.3, color: '#e0f2fe', season: '春', note: '北斗七星連接勺口與勺柄的星。' },
+      alioth:    { name: '玉衡', en: 'Alioth', const: '大熊座(北斗)', ra: 12.90, dec: 55.96, mag: 1.8, color: '#e0f2fe', season: '春', note: '北斗七星中最亮的一顆星。' },
+      mizar:     { name: '開陽', en: 'Mizar', const: '大熊座(北斗)', ra: 13.40, dec: 54.93, mag: 2.2, color: '#e0f2fe', season: '春', note: '著名的目視雙星（旁有輔星），古人用來測試視力。' },
+      alkaid:    { name: '搖光', en: 'Alkaid', const: '大熊座(北斗)', ra: 13.79, dec: 49.31, mag: 1.9, color: '#bfdbfe', season: '春', note: '北斗七星斗柄末端，順著斗柄彎曲延伸可形成「春季大曲線」。' },
+
+      // Cassiopeia (W shape)
+      caph:      { name: '王良一', en: 'Caph', const: '仙后座', ra: 0.15, dec: 59.15, mag: 2.3, color: '#fef9c3', season: '秋', note: '仙后座 W 字最外側星之一。' },
+      schedar:   { name: '王良四', en: 'Schedar', const: '仙后座', ra: 0.68, dec: 56.54, mag: 2.2, color: '#fdba74', season: '秋', note: '仙后座最亮的橘黃色星。' },
+      gammaCas:  { name: '策', en: 'γ Cas', const: '仙后座', ra: 0.95, dec: 60.72, mag: 2.2, color: '#bfdbfe', season: '秋', note: '仙后座 W 字正中央的星，利用兩側延伸交點連向此星再延伸 5 倍可找北極星！' },
+      ruchbah:   { name: '閣道三', en: 'Ruchbah', const: '仙后座', ra: 1.43, dec: 60.24, mag: 2.7, color: '#e0f2fe', season: '秋', note: '仙后座 W 字第四星。' },
+      segin:     { name: '閣道二', en: 'Segin', const: '仙后座', ra: 1.91, dec: 63.67, mag: 3.4, color: '#bfdbfe', season: '秋', note: '仙后座 W 字另一外側星。' },
+
+      // Spring: Boötes, Virgo, Leo
+      arcturus:  { name: '大角星', en: 'Arcturus', const: '牧夫座', ra: 14.26, dec: 19.18, mag: -0.05, color: '#fdba74', season: '春', note: '春季最亮的橘黃色一等星！是「春季大三角」與「春季大曲線」的核心。' },
+      izar:      { name: '梗河一', en: 'Izar', const: '牧夫座', ra: 14.75, dec: 27.07, mag: 2.4, color: '#fed7aa', season: '春', note: '牧夫座風箏形星體之一。' },
+      seginus:   { name: '招搖', en: 'Seginus', const: '牧夫座', ra: 14.53, dec: 38.31, mag: 3.0, color: '#f8fafc', season: '春', note: '牧夫座頂部星。' },
+      nekkar:    { name: '七公增五', en: 'Nekkar', const: '牧夫座', ra: 15.03, dec: 40.39, mag: 3.5, color: '#fde68a', season: '春', note: '牧夫座風箏頂端。' },
+      muphrid:   { name: '右攝提一', en: 'Muphrid', const: '牧夫座', ra: 13.91, dec: 18.40, mag: 2.7, color: '#fef08a', season: '春', note: '大角星旁的亮星。' },
+
+      spica:     { name: '角宿一', en: 'Spica', const: '室女座', ra: 13.42, dec: -11.16, mag: 1.0, color: '#93c5fd', season: '春', note: '藍白色一等星，從北斗七星斗柄經大角星延伸即可找到它，也是春季大三角一員。' },
+      porrima:   { name: '太微左垣二', en: 'Porrima', const: '室女座', ra: 12.69, dec: -1.45, mag: 2.7, color: '#fef9c3', season: '春', note: '室女座中央星。' },
+      vindemiatrix: { name: '東次將', en: 'Vindemiatrix', const: '室女座', ra: 13.04, dec: 10.96, mag: 2.8, color: '#fde68a', season: '春', note: '室女座手臂星。' },
+      heze:      { name: '角宿二', en: 'Heze', const: '室女座', ra: 13.58, dec: -0.60, mag: 3.4, color: '#f8fafc', season: '春', note: '室女座主星之一。' },
+
+      denebola:  { name: '五帝座一', en: 'Denebola', const: '獅子座', ra: 11.82, dec: 14.57, mag: 2.1, color: '#e0f2fe', season: '春', note: '位在獅子座尾巴，與大角星、角宿一組成「春季大三角」。' },
+      regulus:   { name: '軒轅十四', en: 'Regulus', const: '獅子座', ra: 10.14, dec: 11.97, mag: 1.4, color: '#bfdbfe', season: '春', note: '獅子座心臟，春季明亮的藍白色一等星，上方呈反問號鐮刀狀。' },
+      algieba:   { name: '軒轅十二', en: 'Algieba', const: '獅子座', ra: 10.33, dec: 19.84, mag: 2.0, color: '#fde047', season: '春', note: '獅子座鬃毛亮星。' },
+      zosma:     { name: '太微右垣五', en: 'Zosma', const: '獅子座', ra: 11.24, dec: 20.52, mag: 2.6, color: '#f8fafc', season: '春', note: '獅子座背部星。' },
+      chertan:   { name: '太微右垣四', en: 'Chertan', const: '獅子座', ra: 11.24, dec: 15.43, mag: 3.3, color: '#f8fafc', season: '春', note: '獅子座後腰星。' },
+      adhafar:   { name: '軒轅十一', en: 'Adhafera', const: '獅子座', ra: 10.28, dec: 23.42, mag: 3.4, color: '#fef9c3', season: '春', note: '獅子座頭部星。' },
+      rasalas:   { name: '軒轅九', en: 'Rasalas', const: '獅子座', ra: 9.76, dec: 23.77, mag: 3.0, color: '#fde68a', season: '春', note: '獅子座頭部前端。' },
+
+      // Summer: Lyra, Aquila, Cygnus, Scorpius
+      vega:      { name: '織女星', en: 'Vega', const: '天琴座', ra: 18.62, dec: 38.78, mag: 0.03, color: '#bfdbfe', season: '夏', note: '夏季大三角中最亮的藍白色零等星，夏季夜晚幾乎高掛在台灣天頂附近！' },
+      sheliak:   { name: '漸台二', en: 'Sheliak', const: '天琴座', ra: 18.83, dec: 33.36, mag: 3.5, color: '#dbeafe', season: '夏', note: '天琴座菱形琴身星。' },
+      sulafat:   { name: '漸台三', en: 'Sulafat', const: '天琴座', ra: 18.98, dec: 32.69, mag: 3.2, color: '#dbeafe', season: '夏', note: '天琴座菱形琴身星。' },
+      deltaLyr:  { name: '漸台一', en: 'δ Lyr', const: '天琴座', ra: 18.91, dec: 36.90, mag: 4.2, color: '#fdba74', season: '夏', note: '天琴座星點。' },
+
+      altair:    { name: '牛郎星', en: 'Altair', const: '天鷹座', ra: 19.85, dec: 8.87, mag: 0.77, color: '#f1f5f9', season: '夏', note: '又稱河鼓二，兩旁各有一顆較暗的星（像挑扁擔），與織女星隔銀河相望！' },
+      tarazed:   { name: '河鼓三', en: 'Tarazed', const: '天鷹座', ra: 19.77, dec: 10.61, mag: 2.7, color: '#fdba74', season: '夏', note: '牛郎星上方的扁擔星。' },
+      alshain:   { name: '河鼓一', en: 'Alshain', const: '天鷹座', ra: 19.92, dec: 6.41, mag: 3.7, color: '#fde68a', season: '夏', note: '牛郎星下方的扁擔星。' },
+      okab:      { name: '天市左垣六', en: 'ζ Aql', const: '天鷹座', ra: 19.09, dec: 13.86, mag: 3.0, color: '#e0f2fe', season: '夏', note: '天鷹座翅膀星。' },
+      thetaAql:  { name: '天桴一', en: 'θ Aql', const: '天鷹座', ra: 20.19, dec: -0.82, mag: 3.2, color: '#dbeafe', season: '夏', note: '天鷹座尾部星。' },
+
+      deneb:     { name: '天津四', en: 'Deneb', const: '天鵝座', ra: 20.69, dec: 45.28, mag: 1.25, color: '#e0f2fe', season: '夏', note: '天鵝座尾巴，夏季大三角之一，與天鵝座其他亮星排成優雅的「北十字」。' },
+      sadr:      { name: '天津一', en: 'Sadr', const: '天鵝座', ra: 20.37, dec: 40.26, mag: 2.2, color: '#fef9c3', season: '夏', note: '天鵝座北十字中心點。' },
+      albireo:   { name: '輦道增七', en: 'Albireo', const: '天鵝座', ra: 19.51, dec: 27.96, mag: 3.1, color: '#fde68a', season: '夏', note: '天鵝的嘴部，望遠鏡下是一藍一黃的絕美雙星。' },
+      gienahCyg: { name: '天津九', en: 'Gienah', const: '天鵝座', ra: 20.77, dec: 33.97, mag: 2.5, color: '#fed7aa', season: '夏', note: '天鵝座右翼。' },
+      deltaCyg:  { name: '天津二', en: 'δ Cyg', const: '天鵝座', ra: 19.75, dec: 45.13, mag: 2.9, color: '#e0f2fe', season: '夏', note: '天鵝座左翼。' },
+
+      antares:   { name: '心宿二', en: 'Antares', const: '天蠍座', ra: 16.49, dec: -26.43, mag: 1.0, color: '#f97316', season: '夏', note: '天蠍座心臟！明顯的紅橘色一等星，古稱「大火」，夏季南方天空最醒目的紅星。' },
+      dschubba:  { name: '房宿三', en: 'Dschubba', const: '天蠍座', ra: 16.00, dec: -22.62, mag: 2.3, color: '#bfdbfe', season: '夏', note: '天蠍座頭部三星之一。' },
+      acrab:     { name: '房宿四', en: 'Acrab', const: '天蠍座', ra: 16.09, dec: -19.80, mag: 2.6, color: '#bfdbfe', season: '夏', note: '天蠍座前額星。' },
+      piSco:     { name: '房宿一', en: 'π Sco', const: '天蠍座', ra: 15.98, dec: -26.11, mag: 2.9, color: '#bfdbfe', season: '夏', note: '天蠍座前螯星。' },
+      epsSco:    { name: '尾宿二', en: 'ε Sco', const: '天蠍座', ra: 16.84, dec: -34.29, mag: 2.3, color: '#fdba74', season: '夏', note: '天蠍座彎曲腹部。' },
+      sargas:    { name: '尾宿五', en: 'Sargas', const: '天蠍座', ra: 17.62, dec: -43.00, mag: 1.9, color: '#fef08a', season: '夏', note: '天蠍座尾鉤亮星。' },
+      shaula:    { name: '尾宿八', en: 'Shaula', const: '天蠍座', ra: 17.56, dec: -37.10, mag: 1.6, color: '#93c5fd', season: '夏', note: '天蠍座毒針尾端亮星。' },
+
+      // Autumn: Pegasus, Andromeda, Piscis Austrinus
+      markab:    { name: '室宿一', en: 'Markab', const: '飛馬座', ra: 23.08, dec: 15.21, mag: 2.5, color: '#e0f2fe', season: '秋', note: '「秋季四邊形」西南角亮星，幫我們定位亮星較少的秋季夜空。' },
+      scheat:    { name: '室宿二', en: 'Scheat', const: '飛馬座', ra: 23.06, dec: 28.08, mag: 2.4, color: '#fb923c', season: '秋', note: '「秋季四邊形」西北角橘紅星。' },
+      algenib:   { name: '壁宿一', en: 'Algenib', const: '飛馬座', ra: 0.22, dec: 15.18, mag: 2.8, color: '#bfdbfe', season: '秋', note: '「秋季四邊形」東南角。' },
+      alpheratz: { name: '壁宿二', en: 'Alpheratz', const: '仙女座', ra: 0.14, dec: 29.09, mag: 2.1, color: '#dbeafe', season: '秋', note: '屬於仙女座頭部，同時是「秋季四邊形」的東北角！' },
+      enif:      { name: '危宿三', en: 'Enif', const: '飛馬座', ra: 21.74, dec: 9.88, mag: 2.4, color: '#fdba74', season: '秋', note: '飛馬座鼻尖星。' },
+      mirach:    { name: '奎宿九', en: 'Mirach', const: '仙女座', ra: 1.16, dec: 35.62, mag: 2.1, color: '#fb923c', season: '秋', note: '仙女座腰部紅巨星，往北可找到仙女座大星系 M31。' },
+      almach:    { name: '天大將軍一', en: 'Almach', const: '仙女座', ra: 2.06, dec: 42.33, mag: 2.2, color: '#fdba74', season: '秋', note: '仙女座腳部亮星。' },
+      fomalhaut: { name: '北落師門', en: 'Fomalhaut', const: '南魚座', ra: 22.96, dec: -29.62, mag: 1.16, color: '#e0f2fe', season: '秋', note: '秋季南方天空唯一明亮的一等星，有「孤獨的秋星」之稱！' },
+
+      // Winter: Orion, Canis Major, Canis Minor, Taurus, Auriga, Gemini
+      betelgeuse:{ name: '參宿四', en: 'Betelgeuse', const: '獵戶座', ra: 5.92, dec: 7.41, mag: 0.45, color: '#f97316', season: '冬', note: '獵戶座左肩的紅橘色超巨星！與天狼星、南河三組成「冬季大三角」。' },
+      rigel:     { name: '參宿七', en: 'Rigel', const: '獵戶座', ra: 5.24, dec: -8.20, mag: 0.13, color: '#93c5fd', season: '冬', note: '獵戶座右腳的藍白色超亮一等星，是「冬季大橢圓」頂點之一。' },
+      bellatrix: { name: '參宿五', en: 'Bellatrix', const: '獵戶座', ra: 5.42, dec: 6.35, mag: 1.6, color: '#bfdbfe', season: '冬', note: '獵戶座右肩藍星。' },
+      saiph:     { name: '參宿六', en: 'Saiph', const: '獵戶座', ra: 5.80, dec: -9.67, mag: 2.1, color: '#bfdbfe', season: '冬', note: '獵戶座左腳星。' },
+      alnitak:   { name: '參宿一', en: 'Alnitak', const: '獵戶座', ra: 5.68, dec: -1.94, mag: 1.7, color: '#bfdbfe', season: '冬', note: '獵戶座腰帶三星之一。' },
+      alnilam:   { name: '參宿二', en: 'Alnilam', const: '獵戶座', ra: 5.60, dec: -1.20, mag: 1.7, color: '#bfdbfe', season: '冬', note: '獵戶座腰帶正中央的星，三星排成一條直線超好認！' },
+      mintaka:   { name: '參宿三', en: 'Mintaka', const: '獵戶座', ra: 5.53, dec: -0.30, mag: 2.2, color: '#bfdbfe', season: '冬', note: '獵戶座腰帶三星之一，幾乎就在天球赤道上。' },
+
+      sirius:    { name: '天狼星', en: 'Sirius', const: '大犬座', ra: 6.75, dec: -16.72, mag: -1.46, color: '#93c5fd', season: '冬', note: '全天空最亮的恆星（-1.46 等）！順著獵戶座腰帶三星往東南方延伸就能看到它！' },
+      mirzam:    { name: '軍市一', en: 'Mirzam', const: '大犬座', ra: 6.38, dec: -17.96, mag: 2.0, color: '#bfdbfe', season: '冬', note: '大犬座前腳星。' },
+      wezen:     { name: '弧矢一', en: 'Wezen', const: '大犬座', ra: 7.14, dec: -26.39, mag: 1.8, color: '#fef9c3', season: '冬', note: '大犬座背部亮星。' },
+      adhara:    { name: '弧矢七', en: 'Adhara', const: '大犬座', ra: 6.98, dec: -28.97, mag: 1.5, color: '#93c5fd', season: '冬', note: '大犬座後腿亮星。' },
+
+      procyon:   { name: '南河三', en: 'Procyon', const: '小犬座', ra: 7.65, dec: 5.22, mag: 0.38, color: '#fef9c3', season: '冬', note: '黃白色一等星，與參宿四、天狼星組成耀眼的「冬季大三角」。' },
+      gomeisa:   { name: '南河二', en: 'Gomeisa', const: '小犬座', ra: 7.45, dec: 8.29, mag: 2.9, color: '#dbeafe', season: '冬', note: '小犬座另一顆主星。' },
+
+      aldebaran: { name: '畢宿五', en: 'Aldebaran', const: '金牛座', ra: 4.60, dec: 16.51, mag: 0.85, color: '#fb923c', season: '冬', note: '金牛座的橘紅色牛眼，位在 V 字形畢宿星團旁，也是冬季大橢圓頂點。' },
+      elnath:    { name: '五車五', en: 'Elnath', const: '金牛座', ra: 5.44, dec: 28.61, mag: 1.65, color: '#bfdbfe', season: '冬', note: '金牛座牛角頂端，與御夫座共用。' },
+      zetaTau:   { name: '天關', en: 'ζ Tau', const: '金牛座', ra: 5.63, dec: 21.14, mag: 3.0, color: '#bfdbfe', season: '冬', note: '金牛座另一牛角。' },
+
+      capella:   { name: '五車二', en: 'Capella', const: '御夫座', ra: 5.28, dec: 46.00, mag: 0.08, color: '#fef08a', season: '冬', note: '冬季北方高空的金黃色零等星，是「冬季大橢圓」最北端的亮星。' },
+      menkalinan:{ name: '五車三', en: 'Menkalinan', const: '御夫座', ra: 5.99, dec: 44.95, mag: 1.9, color: '#e0f2fe', season: '冬', note: '御夫座五邊形亮星。' },
+      thetaAur:  { name: '五車四', en: 'θ Aur', const: '御夫座', ra: 6.00, dec: 37.21, mag: 2.6, color: '#e0f2fe', season: '冬', note: '御夫座五邊形星。' },
+      iotaAur:   { name: '五車一', en: 'Hassaleh', const: '御夫座', ra: 4.95, dec: 33.17, mag: 2.7, color: '#fdba74', season: '冬', note: '御夫座五邊形星。' },
+
+      pollux:    { name: '北河三', en: 'Pollux', const: '雙子座', ra: 7.76, dec: 28.03, mag: 1.14, color: '#fed7aa', season: '冬', note: '雙子座弟弟的頭，橘黃色一等星，是冬季大橢圓頂點之一。' },
+      castor:    { name: '北河二', en: 'Castor', const: '雙子座', ra: 7.58, dec: 31.89, mag: 1.58, color: '#e0f2fe', season: '冬', note: '雙子座哥哥的頭，與北河三並排高掛冬夜。' },
+      alhena:    { name: '井宿三', en: 'Alhena', const: '雙子座', ra: 6.63, dec: 16.40, mag: 1.9, color: '#e0f2fe', season: '冬', note: '雙子座腳部亮星。' },
+      wasat:     { name: '天樽二', en: 'Wasat', const: '雙子座', ra: 7.34, dec: 21.98, mag: 3.5, color: '#fef9c3', season: '冬', note: '雙子座身體星。' }
+    };
+
+    const CONSTELLATIONS = [
+      { id: 'umi', name: '小熊座', season: '全年', labelStar: 'kochab', lines: [['polaris','yildun'],['yildun','epsUMi'],['epsUMi','zetaUMi'],['zetaUMi','kochab'],['kochab','pherkad'],['pherkad','etaUMi'],['etaUMi','zetaUMi']] },
+      { id: 'uma', name: '大熊座(北斗)', season: '春', labelStar: 'megrez', lines: [['dubhe','merak'],['merak','phecda'],['phecda','megrez'],['megrez','dubhe'],['megrez','alioth'],['alioth','mizar'],['mizar','alkaid']] },
+      { id: 'cas', name: '仙后座', season: '秋', labelStar: 'gammaCas', lines: [['caph','schedar'],['schedar','gammaCas'],['gammaCas','ruchbah'],['ruchbah','segin']] },
+      { id: 'boo', name: '牧夫座', season: '春', labelStar: 'arcturus', lines: [['arcturus','muphrid'],['arcturus','izar'],['izar','nekkar'],['nekkar','seginus'],['seginus','arcturus']] },
+      { id: 'vir', name: '室女座', season: '春', labelStar: 'spica', lines: [['spica','heze'],['heze','porrima'],['porrima','vindemiatrix'],['porrima','spica']] },
+      { id: 'leo', name: '獅子座', season: '春', labelStar: 'regulus', lines: [['rasalas','adhafar'],['adhafar','algieba'],['algieba','regulus'],['regulus','chertan'],['chertan','denebola'],['denebola','zosma'],['zosma','algieba'],['zosma','chertan']] },
+      { id: 'lyr', name: '天琴座', season: '夏', labelStar: 'vega', lines: [['vega','deltaLyr'],['deltaLyr','sulafat'],['sulafat','sheliak'],['sheliak','vega']] },
+      { id: 'aql', name: '天鷹座', season: '夏', labelStar: 'altair', lines: [['tarazed','altair'],['altair','alshain'],['okab','altair'],['altair','thetaAql']] },
+      { id: 'cyg', name: '天鵝座', season: '夏', labelStar: 'sadr', lines: [['deneb','sadr'],['sadr','albireo'],['deltaCyg','sadr'],['sadr','gienahCyg']] },
+      { id: 'sco', name: '天蠍座', season: '夏', labelStar: 'antares', lines: [['acrab','dschubba'],['dschubba','piSco'],['dschubba','antares'],['antares','epsSco'],['epsSco','sargas'],['sargas','shaula']] },
+      { id: 'peg', name: '飛馬座', season: '秋', labelStar: 'markab', lines: [['markab','scheat'],['scheat','alpheratz'],['alpheratz','algenib'],['algenib','markab'],['markab','enif']] },
+      { id: 'and', name: '仙女座', season: '秋', labelStar: 'mirach', lines: [['alpheratz','mirach'],['mirach','almach']] },
+      { id: 'psa', name: '南魚座', season: '秋', labelStar: 'fomalhaut', lines: [] },
+      { id: 'ori', name: '獵戶座', season: '冬', labelStar: 'alnilam', lines: [['betelgeuse','bellatrix'],['bellatrix','mintaka'],['mintaka','alnilam'],['alnilam','alnitak'],['alnitak','betelgeuse'],['mintaka','rigel'],['alnitak','saiph'],['rigel','saiph']] },
+      { id: 'cma', name: '大犬座', season: '冬', labelStar: 'sirius', lines: [['mirzam','sirius'],['sirius','wezen'],['wezen','adhara']] },
+      { id: 'cmi', name: '小犬座', season: '冬', labelStar: 'procyon', lines: [['procyon','gomeisa']] },
+      { id: 'tau', name: '金牛座', season: '冬', labelStar: 'aldebaran', lines: [['elnath','aldebaran'],['aldebaran','zetaTau']] },
+      { id: 'aur', name: '御夫座', season: '冬', labelStar: 'capella', lines: [['capella','menkalinan'],['menkalinan','thetaAur'],['thetaAur','elnath'],['elnath','iotaAur'],['iotaAur','capella']] },
+      { id: 'gem', name: '雙子座', season: '冬', labelStar: 'pollux', lines: [['castor','pollux'],['pollux','wasat'],['wasat','alhena'],['castor','alhena']] }
+    ];
+
+    // Background faint stars (deterministic seed for realistic night sky)
+    const BG_STARS = (() => {
+      let seed = 4219;
+      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+      const arr = [];
+      for (let i = 0; i < 240; i++) {
+        arr.push({
+          ra: rand() * 24,
+          dec: -45 + rand() * 134,
+          size: 0.5 + rand() * 1.1,
+          alpha: 0.25 + rand() * 0.5
+        });
+      }
+      return arr;
+    })();
+
+    // =========================================================================
+    // 2. TAB NAVIGATION (SINGLE PAGE)
+    // =========================================================================
+    let activeTab = 'planisphere';
+    function switchTab(tab) {
+      activeTab = tab;
+      const tabs = ['planisphere', 'seasons', 'polaris', 'quiz'];
+      tabs.forEach(t => {
+        const btn = document.getElementById('tab-' + t);
+        const panel = document.getElementById('panel-' + t);
+        const isOn = (t === tab);
+        btn.setAttribute('aria-selected', isOn ? 'true' : 'false');
+        panel.classList.toggle('hidden', !isOn);
+      });
+      if (tab !== 'planisphere' && plState.playing) togglePlanispherePlay();
+      if (tab !== 'polaris' && polState.spinning) togglePolarisSpin();
+
+      requestAnimationFrame(() => {
+        if (tab === 'planisphere') drawPlanisphere();
+        if (tab === 'seasons') drawSeasonSky();
+        if (tab === 'polaris') drawPolarisSky();
+      });
+    }
+
+    // =========================================================================
+    // 3. MODULE 1: HANLIN-STYLE PLANISPHERE (翰林風格星座盤 — 台灣北緯 23.5°N)
+    // =========================================================================
+    const LAT_RAD = 23.5 * Math.PI / 180;
+    const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    const MONTH_NAMES_ZH = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
+    // Exact Hanlin seasonal band colors: Winter sky-blue, Spring pink, Summer lime-green, Autumn orange
+    const MONTH_COLORS = [
+      '#5ec2e8', '#5ec2e8',             // 1月, 2月 (冬：淺藍)
+      '#ec7ba7', '#ec7ba7', '#ec7ba7',  // 3月, 4月, 5月 (春：粉紅)
+      '#b9d52e', '#b9d52e', '#b9d52e',  // 6月, 7月, 8月 (夏：黃綠)
+      '#f4a53d', '#f4a53d', '#f4a53d',  // 9月, 10月, 11月 (秋：橘黃)
+      '#5ec2e8'                         // 12月 (冬：淺藍)
+    ];
+
+    const plState = {
+      dayOfYear: 34,     // Default: 2月3日 (matches reference image)
+      minutes: 180,      // Default: 3時 (03:00)
+      facing: 'N',       // N, S, E, W
+      outerRot: 0,       // Outer sleeve rotation in radians (0 = facing North)
+      showInner: true,
+      showOuter: true,
+      showEcliptic: true,
+      showEquator: true,
+      showAltAz: false,
+      zoom: 1.0,
+      panX: 0,
+      panY: 0,
+      focusConst: '',
+      playing: false,
+      rafId: null,
+      selectedStar: null,
+      dragging: false,
+      dragTarget: 'inner', // 'inner' | 'outer'
+      lastDragAngle: 0,
+      starHits: [],
+      geom: { cx: 230, cy: 230, rDayInner: 180, rMonthOuter: 220, degScale: 1 }
+    };
+
+    function dayOfYearToMD(doy) {
+      let d = ((Math.round(doy) - 1) % 365 + 365) % 365 + 1;
+      let m = 0;
+      while (m < 11 && d > MONTH_DAYS[m]) { d -= MONTH_DAYS[m]; m++; }
+      return { month: m + 1, day: d };
+    }
+
+    function mdToDayOfYear(month, day) {
+      let sum = day;
+      for (let i = 0; i < month - 1; i++) sum += MONTH_DAYS[i];
+      return sum;
+    }
+
+    function getLST(dayOfYear, minutes) {
+      const raSun = ((dayOfYear - 80) / 365.25) * 24;
+      const hours = minutes / 60;
+      return ((raSun + (hours - 12)) % 24 + 24) % 24;
+    }
+
+    // Facing-North Hanlin projection:
+    // South (HA=0) is straight UP (-PI/2), East (HA=-6h) is RIGHT (0), West (HA=+6h) is LEFT (PI), North (HA=12h) is DOWN (+PI/2)
+    function projectHanlin(ra, dec, lst, cx, cy, degScale) {
+      const r = (90 - dec) * degScale;
+      const ha = lst - ra; // hours
+      const theta = -Math.PI / 2 - ha * (Math.PI / 12);
+      return { x: cx + r * Math.cos(theta), y: cy + r * Math.sin(theta), r, theta };
+    }
+
+    // Angle of a dayOfYear on the rotating inner wheel (matches outer time ticks: 18h=PI, 0h=PI/2, 6h=0)
+    function getDateAngle(doy, lst) {
+      const raSun = ((doy - 80) / 365) * 24;
+      return -Math.PI / 2 + (raSun - lst) * (Math.PI / 12);
+    }
+
+    // Angle of an hour on the fixed outer sleeve bottom semicircle
+    function getTimeAngle(hour) {
+      return Math.PI / 2 - hour * (Math.PI / 12);
+    }
+
+    function getFacingNameFromRot(rad) {
+      // Normalize angle to [0, 360) where 0=N, 90=E, 180=S, 270=W
+      const deg = ((rad * 180 / Math.PI) % 360 + 360) % 360;
+      const dirs = ['北方', '東北方', '東方', '東南方', '南方', '西南方', '西方', '西北方'];
+      return dirs[Math.round(deg / 45) % 8];
+    }
+
+    function syncPlControlsFromState() {
+      const md = dayOfYearToMD(plState.dayOfYear);
+      const mins = ((plState.minutes % 1440) + 1440) % 1440;
+      const hh = Math.floor(mins / 60);
+      const mm = Math.floor(mins % 60);
+      const dateStr = `${md.month}月${md.day}日`;
+      const timeStr = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+
+      const dateSlider = document.getElementById('pl-date');
+      const timeSlider = document.getElementById('pl-time');
+      if (dateSlider) dateSlider.value = Math.round(plState.dayOfYear);
+      if (timeSlider) timeSlider.value = Math.round(mins / 5) * 5 % 1440;
+
+      const dVal = document.getElementById('pl-date-val');
+      const tVal = document.getElementById('pl-time-val');
+      const badge = document.getElementById('pl-badge-datetime');
+      const fBadge = document.getElementById('pl-badge-facing');
+      if (dVal) dVal.textContent = dateStr;
+      if (tVal) tVal.textContent = timeStr;
+      if (badge) badge.textContent = `${dateStr} ${timeStr}`;
+      if (fBadge) fBadge.textContent = getFacingNameFromRot(plState.outerRot);
+
+      // Sync N/S/E/W button highlights
+      const deg = ((plState.outerRot * 180 / Math.PI) % 360 + 360) % 360;
+      const nearest = (deg < 22.5 || deg >= 337.5) ? 'N'
+        : (deg >= 67.5 && deg < 112.5) ? 'E'
+        : (deg >= 157.5 && deg < 202.5) ? 'S'
+        : (deg >= 247.5 && deg < 292.5) ? 'W' : '';
+      ['N', 'S', 'E', 'W'].forEach(d => {
+        const el = document.getElementById('face-' + d);
+        if (el) el.setAttribute('aria-pressed', d === nearest ? 'true' : 'false');
+      });
+    }
+
+    function onPlSliderChange() {
+      plState.dayOfYear = parseInt(document.getElementById('pl-date').value, 10);
+      plState.minutes = parseInt(document.getElementById('pl-time').value, 10);
+      syncPlControlsFromState();
+      drawPlanisphere();
+    }
+
+    function setPlFacing(dir) {
+      plState.facing = dir;
+      if (dir === 'N') plState.outerRot = 0;
+      else if (dir === 'S') plState.outerRot = Math.PI;
+      else if (dir === 'E') plState.outerRot = Math.PI / 2;
+      else if (dir === 'W') plState.outerRot = -Math.PI / 2;
+      syncPlControlsFromState();
+      drawPlanisphere();
+    }
+
+    function setPlPreset(month, day, hour) {
+      plState.dayOfYear = mdToDayOfYear(month, day);
+      plState.minutes = hour * 60;
+      plState.focusConst = '';
+      const sel = document.getElementById('pl-const-select');
+      if (sel) sel.value = '';
+      plState.zoom = 1.0; plState.panX = 0; plState.panY = 0;
+      syncPlControlsFromState();
+      drawPlanisphere();
+    }
+
+    function togglePlLayer(layer, val) {
+      if (layer === 'inner') plState.showInner = val;
+      else if (layer === 'outer') plState.showOuter = val;
+      else if (layer === 'ecliptic') plState.showEcliptic = val;
+      else if (layer === 'equator') plState.showEquator = val;
+      else if (layer === 'altaz') plState.showAltAz = val;
+      drawPlanisphere();
+    }
+
+    function adjustPlZoom(delta) {
+      plState.zoom = Math.max(1.0, Math.min(2.4, +(plState.zoom + delta).toFixed(2)));
+      if (plState.zoom === 1.0) { plState.panX = 0; plState.panY = 0; }
+      drawPlanisphere();
+    }
+
+    function resetPlView() {
+      plState.zoom = 1.0;
+      plState.panX = 0;
+      plState.panY = 0;
+      plState.focusConst = '';
+      const sel = document.getElementById('pl-const-select');
+      if (sel) sel.value = '';
+      drawPlanisphere();
+    }
+
+    function focusConstellation(cid) {
+      plState.focusConst = cid;
+      if (!cid) {
+        resetPlView();
+        return;
+      }
+      const c = CONSTELLATIONS.find(x => x.id === cid);
+      if (!c) return;
+      const s = STARS[c.labelStar];
+      if (!s) return;
+
+      // Ensure constellation is visible in the sky window (if currently below horizon, gently note it)
+      const lst = getLST(plState.dayOfYear, plState.minutes);
+      const haRad = (lst - s.ra) * Math.PI / 12;
+      const sinAlt = Math.sin(LAT_RAD) * Math.sin(s.dec * Math.PI / 180) +
+                     Math.cos(LAT_RAD) * Math.cos(s.dec * Math.PI / 180) * Math.cos(haRad);
+
+      plState.selectedStar = c.labelStar;
+      plState.zoom = 1.75;
+      // Pan toward the constellation's position on canvas (computed inside draw)
+      plState.panX = 0;
+      plState.panY = 0;
+
+      const visMsg = sinAlt > 0
+        ? `目前高掛在視窗內，已自動為你放大聚焦！`
+        : `目前在「${dayOfYearToMD(plState.dayOfYear).month}月${dayOfYearToMD(plState.dayOfYear).day}日」此時刻位於地平線下，建議試試轉動彩色轉盤或取消勾選「外盤」就能看見！`;
+      document.getElementById('pl-star-info').innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-[var(--primary)]">🔎 ${c.name}（代表亮星：${s.name}）</span>
+          <span class="text-xs font-mono px-1.5 py-0.5 rounded bg-black/10">${c.season}季</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${visMsg}<br>${s.note}</p>
+      `;
+      drawPlanisphere();
+    }
+
+    function nudgePlanisphere(deltaMinutes) {
+      plState.minutes = (plState.minutes + deltaMinutes + 1440) % 1440;
+      syncPlControlsFromState();
+      drawPlanisphere();
+    }
+
+    function togglePlGuide() {
+      document.getElementById('pl-star-info').innerHTML = `
+        <div class="text-xs font-bold text-[var(--primary)]">📖 星座盤使用說明（四步驟）</div>
+        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+          ① <strong>對準日期與時刻</strong>：拖曳下方彩色月份盤，將觀測日期對準外盤白色時刻刻度（下午六時～上午六時）。<br>
+          ② <strong>對準方位</strong>：面朝哪方就把該方位字靠向自己（目前「北」在下方，西在左、東在右）。<br>
+          ③ <strong>高舉過頭</strong>：星圖面朝下高舉過頭對照天空。<br>
+          ④ <strong>觀察變化</strong>：勾選「外盤」切換可看完整 12 個月圓盤，點「播放東升西落」觀察星星繞北極星逆時針旋轉！
+        </p>
+      `;
+    }
+
+    function drawPlanisphere() {
+      const canvas = document.getElementById('planisphereCanvas');
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width;
+      const H = rect.height;
+      // Geometry matching the real Hanlin physical planisphere proportions, centered so outer rotation stays clean
+      const cx = W * 0.50;
+      const cy = H * 0.50; // North Celestial Pole (北極星) pivot at exact center for smooth 360° outer+inner rotation
+      const cardHalf = Math.min(W, H) * 0.484;
+      const rMonthOuter = Math.min(W, H) * 0.436; // Pulled inward so Month ring stays comfortably inside blue outer sleeve
+      const rMonthInner = Math.min(W, H) * 0.394; // Boundary between Month colors & white Day ring
+      const rDayInner   = Math.min(W, H) * 0.354; // Inner edge of white Day ring (meets blue sleeve)
+      const degScale    = (rDayInner - 3) / 156.5; // Dec -66.5° fits strictly inside rDayInner with zero ring leak!
+
+      plState.geom = { cx, cy, rDayInner, rMonthOuter, degScale };
+
+      const lst = getLST(plState.dayOfYear, plState.minutes);
+      const rot = plState.outerRot;
+      const cosR = Math.cos(rot), sinR = Math.sin(rot);
+
+      // Compute zoom pan target if focusing a constellation (accounting for outer sleeve rotation)
+      let viewOffsetX = plState.panX;
+      let viewOffsetY = plState.panY;
+      if (plState.focusConst && plState.zoom > 1.01) {
+        const c = CONSTELLATIONS.find(x => x.id === plState.focusConst);
+        if (c && STARS[c.labelStar]) {
+          const s = STARS[c.labelStar];
+          const pt = projectHanlin(s.ra, s.dec, lst, cx, cy, degScale);
+          const dx = pt.x - cx, dy = pt.y - cy;
+          const rx = dx * cosR - dy * sinR;
+          const ry = dx * sinR + dy * cosR;
+          viewOffsetX = -rx * 0.72;
+          viewOffsetY = -ry * 0.72;
+        }
+      }
+
+      // Deep night backdrop behind the physical rotatable card
+      ctx.fillStyle = '#081226';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.save();
+      // Apply zoom + pan + outer sleeve rotation around center
+      ctx.translate(cx + viewOffsetX * (plState.zoom - 1), cy + viewOffsetY * (plState.zoom - 1));
+      ctx.scale(plState.zoom, plState.zoom);
+      ctx.rotate(rot);
+      ctx.translate(-cx, -cy);
+
+      // Compute Taiwan 23.5°N accurate oval horizon path
+      const horizonPts = [];
+      for (let deg = 0; deg < 360; deg += 3) {
+        const haRad = deg * Math.PI / 180;
+        const decRad = Math.atan(-Math.cos(haRad) / Math.tan(LAT_RAD));
+        const decDeg = decRad * 180 / Math.PI;
+        const r = (90 - decDeg) * degScale;
+        const theta = -Math.PI / 2 - haRad;
+        horizonPts.push({ x: cx + r * Math.cos(theta), y: cy + r * Math.sin(theta) });
+      }
+
+      // =====================================================
+      // LAYER A: INNER ROTATING DISC (內盤：星圖＋白色日期環＋四季彩色月份帶)
+      // =====================================================
+      plState.starHits = [];
+      if (plState.showInner) {
+        // 1. Deep royal-navy star disc background
+        const skyGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, rDayInner);
+        skyGrad.addColorStop(0, '#0d2f72');
+        skyGrad.addColorStop(0.7, '#0a2359');
+        skyGrad.addColorStop(1, '#071a44');
+        ctx.beginPath();
+        ctx.arc(cx, cy, rDayInner, 0, Math.PI * 2);
+        ctx.fillStyle = skyGrad;
+        ctx.fill();
+
+        // Clip inner sky content to rDayInner
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, rDayInner, 0, Math.PI * 2);
+        ctx.clip();
+
+        // Subtle Milky Way stippled band across summer/winter sky
+        ctx.save();
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.08)';
+        ctx.lineWidth = degScale * 18;
+        ctx.beginPath();
+        for (let i = 0; i <= 36; i++) {
+          const ra = (i / 36) * 24;
+          // Galactic plane approximation: inclination 62.87°, ascending node RA ~18.85h
+          const dec = Math.atan(Math.tan(62.87 * Math.PI / 180) * Math.sin((ra - 18.85) * Math.PI / 12)) * 180 / Math.PI;
+          const p = projectHanlin(ra, dec, lst, cx, cy, degScale);
+          if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // Background faint stars
+        BG_STARS.forEach(bs => {
+          const p = projectHanlin(bs.ra, bs.dec, lst, cx, cy, degScale);
+          ctx.fillStyle = `rgba(226, 232, 240, ${bs.alpha * 0.65})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, bs.size * 0.85, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Red Celestial Equator (赤道 — solid red circle at Dec = 0°)
+        if (plState.showEquator) {
+          ctx.save();
+          ctx.strokeStyle = '#dc2626';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 90 * degScale, 0, Math.PI * 2);
+          ctx.stroke();
+          // Label 赤道 along equator
+          const eqP = projectHanlin((lst + 1.4) % 24, 0, lst, cx, cy, degScale);
+          ctx.font = 'bold 10px sans-serif';
+          ctx.fillStyle = '#f87171';
+          ctx.fillText('赤道', eqP.x + 3, eqP.y - 3);
+          ctx.restore();
+        }
+
+        // Yellow Dashed Ecliptic (黃道 — obliquity 23.44°)
+        if (plState.showEcliptic) {
+          ctx.save();
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 1.3;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          for (let i = 0; i <= 96; i++) {
+            const ra = (i / 96) * 24;
+            const dec = Math.atan(Math.tan(23.44 * Math.PI / 180) * Math.sin(ra * Math.PI / 12)) * 180 / Math.PI;
+            const p = projectHanlin(ra, dec, lst, cx, cy, degScale);
+            if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+          }
+          ctx.closePath();
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Mark 春分點 (RA 0h) & 秋分點 (RA 12h) & 黃道 label
+          const autP = projectHanlin(12, 0, lst, cx, cy, degScale);
+          ctx.fillStyle = '#fde047';
+          ctx.font = '9px sans-serif';
+          ctx.fillText('秋分點', autP.x - 14, autP.y - 5);
+          const verP = projectHanlin(0, 0, lst, cx, cy, degScale);
+          ctx.fillText('春分點', verP.x - 14, verP.y - 5);
+          const eclLbl = projectHanlin(14.5, -14, lst, cx, cy, degScale);
+          ctx.fillText('黃道', eclLbl.x, eclLbl.y - 4);
+          ctx.restore();
+        }
+
+        // Seasonal asterisms lightly dashed inside sky dome (like Hanlin 春季大三角/冬季大三角)
+        const domeAsterisms = [
+          { name: '春季大三角', color: 'rgba(251, 146, 60, 0.72)', pts: ['arcturus','spica','denebola','arcturus'] },
+          { name: '夏季大三角', color: 'rgba(251, 146, 60, 0.72)', pts: ['vega','altair','deneb','vega'] },
+          { name: '冬季大三角', color: 'rgba(251, 146, 60, 0.72)', pts: ['betelgeuse','sirius','procyon','betelgeuse'] }
+        ];
+        ctx.save();
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([3, 3]);
+        domeAsterisms.forEach(ast => {
+          ctx.strokeStyle = ast.color;
+          ctx.beginPath();
+          let sx = 0, sy = 0;
+          ast.pts.forEach((id, idx) => {
+            const p = projectHanlin(STARS[id].ra, STARS[id].dec, lst, cx, cy, degScale);
+            if (idx === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+            if (idx < 3) { sx += p.x; sy += p.y; }
+          });
+          ctx.stroke();
+          ctx.font = '9px sans-serif';
+          ctx.fillStyle = '#fdba74';
+          ctx.textAlign = 'center';
+          ctx.fillText(ast.name, sx / 3, sy / 3);
+        });
+        ctx.restore();
+
+        // Constellation stick lines (crisp Hanlin white-blue)
+        CONSTELLATIONS.forEach(c => {
+          const isFocus = (plState.focusConst === c.id);
+          ctx.strokeStyle = isFocus ? '#fde047' : 'rgba(224, 242, 254, 0.65)';
+          ctx.lineWidth = isFocus ? 2.0 : 1.05;
+          c.lines.forEach(([a, b]) => {
+            const sa = STARS[a], sb = STARS[b];
+            if (!sa || !sb) return;
+            const pa = projectHanlin(sa.ra, sa.dec, lst, cx, cy, degScale);
+            const pb = projectHanlin(sb.ra, sb.dec, lst, cx, cy, degScale);
+            ctx.beginPath();
+            ctx.moveTo(pa.x, pa.y);
+            ctx.lineTo(pb.x, pb.y);
+            ctx.stroke();
+          });
+        });
+
+        // Stars (Hanlin style: 1st mag yellow ring + bright core; 2nd-4th mag crisp white dots)
+        Object.entries(STARS).forEach(([id, s]) => {
+          const p = projectHanlin(s.ra, s.dec, lst, cx, cy, degScale);
+          const isFirstMag = (s.mag <= 1.45);
+          const r = isFirstMag ? 3.2 : (s.mag <= 2.4 ? 2.4 : (s.mag <= 3.3 ? 1.8 : 1.3));
+
+          if (isFirstMag) {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, r + 1.1, 0, Math.PI * 2);
+            ctx.fillStyle = '#facc15';
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, r * 0.65, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+          }
+
+          if (plState.selectedStar === id) {
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, r + 5, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          // Label bright 1st-mag stars & Polaris in yellow like Hanlin chart
+          if (isFirstMag || id === 'polaris' || id === 'denebola') {
+            ctx.font = 'bold 9.5px sans-serif';
+            ctx.fillStyle = '#fde047';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(s.name, p.x + r + 3, p.y - 2);
+          }
+
+          // Convert to canvas screen coords for click detection (accounting for outerRot, zoom & pan)
+          const dx = p.x - cx, dy = p.y - cy;
+          const rx = dx * cosR - dy * sinR;
+          const ry = dx * sinR + dy * cosR;
+          const sx = rx * plState.zoom + cx + viewOffsetX * (plState.zoom - 1);
+          const sy = ry * plState.zoom + cy + viewOffsetY * (plState.zoom - 1);
+          plState.starHits.push({ id, sx, sy });
+        });
+
+        // Constellation names (soft sky-blue/white)
+        ctx.font = '9.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        CONSTELLATIONS.forEach(c => {
+          const s = STARS[c.labelStar];
+          if (!s) return;
+          const p = projectHanlin(s.ra, s.dec, lst, cx, cy, degScale);
+          ctx.fillStyle = (plState.focusConst === c.id) ? '#fef08a' : '#bae6fd';
+          ctx.fillText(c.name, p.x, p.y + 11);
+        });
+
+        ctx.restore(); // End inner sky clip
+
+        // 2. White Date Ring (rDayInner -> rMonthInner) & 4-Season Colored Month Band (rMonthInner -> rMonthOuter)
+        // Draw all 12 months around the full 360° rotating inner disc!
+        let cumDay = 0;
+        for (let m = 0; m < 12; m++) {
+          const daysInM = MONTH_DAYS[m];
+          const aStart = getDateAngle(cumDay + 0.5, lst);
+          const aEnd   = getDateAngle(cumDay + daysInM + 0.5, lst);
+
+          // Colored Month arc
+          ctx.beginPath();
+          ctx.arc(cx, cy, rMonthOuter, aStart, aEnd, false);
+          ctx.arc(cx, cy, rMonthInner, aEnd, aStart, true);
+          ctx.closePath();
+          ctx.fillStyle = MONTH_COLORS[m];
+          ctx.fill();
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+
+          // White Date ring arc
+          ctx.beginPath();
+          ctx.arc(cx, cy, rMonthInner, aStart, aEnd, false);
+          ctx.arc(cx, cy, rDayInner, aEnd, aStart, true);
+          ctx.closePath();
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+
+          // 2-day tick cells & crisp day numbers inside the white Date ring
+          for (let d = 1; d <= daysInM; d++) {
+            const doy = cumDay + d;
+            const a1 = getDateAngle(doy - 0.5, lst);
+            const a2 = getDateAngle(doy + 0.5, lst);
+            const aMid = (a1 + a2) / 2;
+
+            // Highlight currently selected date cell!
+            if (doy === Math.round(plState.dayOfYear)) {
+              ctx.beginPath();
+              ctx.arc(cx, cy, rMonthInner - 0.5, a1, a2, false);
+              ctx.arc(cx, cy, rDayInner + 0.5, a2, a1, true);
+              ctx.closePath();
+              ctx.fillStyle = '#fef08a';
+              ctx.fill();
+              ctx.strokeStyle = '#ef4444';
+              ctx.lineWidth = 1.4;
+              ctx.stroke();
+            }
+
+            // Radial tick divider every 2 days (like Hanlin 2,4,6... / 1,3,5...)
+            if (d % 2 === 0 || d === daysInM) {
+              ctx.beginPath();
+              ctx.moveTo(cx + rDayInner * Math.cos(a2), cy + rDayInner * Math.sin(a2));
+              ctx.lineTo(cx + rMonthInner * Math.cos(a2), cy + rMonthInner * Math.sin(a2));
+              ctx.strokeStyle = '#475569';
+              ctx.lineWidth = 0.65;
+              ctx.stroke();
+            }
+
+            // Print day numbers every 2 days (readable radial orientation)
+            if (d % 2 === 0) {
+              const rTxt = (rDayInner + rMonthInner) * 0.50;
+              ctx.save();
+              ctx.translate(cx + rTxt * Math.cos(aMid), cy + rTxt * Math.sin(aMid));
+              ctx.rotate(aMid - Math.PI / 2);
+              ctx.font = 'bold 7.2px sans-serif';
+              ctx.fillStyle = (doy === Math.round(plState.dayOfYear)) ? '#b91c1c' : '#0f172a';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(String(d), 0, 0);
+              ctx.restore();
+            }
+          }
+
+          // Month Chinese Label centered slightly inward on the colored Month arc
+          const aMidM = (aStart + aEnd) / 2;
+          const rLblM = (rMonthInner + rMonthOuter) * 0.49;
+          ctx.save();
+          ctx.translate(cx + rLblM * Math.cos(aMidM), cy + rLblM * Math.sin(aMidM));
+          ctx.rotate(aMidM - Math.PI / 2);
+          ctx.font = 'bold 10px sans-serif';
+          ctx.fillStyle = '#0f172a';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(MONTH_NAMES_ZH[m], 0, 0);
+          ctx.restore();
+
+          cumDay += daysInM;
+        }
+      }
+
+      // =====================================================
+      // LAYER B: OUTER BLUE SLEEVE (外盤：藍色外殼、橢圓地平視窗、半圓時刻刻度與星等圖例)
+      // =====================================================
+      if (plState.showOuter) {
+        // 1. Royal Blue Hanlin Sleeve Card (rounded square) with TWO cutouts:
+        //    (a) Oval sky viewing window in the upper half
+        //    (b) Bottom semicircular arch cutout (rDayInner to rMonthOuter from 0° to 180°) exposing the rotating Date & Month rings!
+        const drawRoundedCardPath = () => {
+          const x0 = cx - cardHalf, y0 = cy - cardHalf, sz = cardHalf * 2, cr = 18;
+          ctx.moveTo(x0 + cr, y0);
+          ctx.lineTo(x0 + sz - cr, y0);
+          ctx.quadraticCurveTo(x0 + sz, y0, x0 + sz, y0 + cr);
+          ctx.lineTo(x0 + sz, y0 + sz - cr);
+          ctx.quadraticCurveTo(x0 + sz, y0 + sz, x0 + sz - cr, y0 + sz);
+          ctx.lineTo(x0 + cr, y0 + sz);
+          ctx.quadraticCurveTo(x0, y0 + sz, x0, y0 + sz - cr);
+          ctx.lineTo(x0, y0 + cr);
+          ctx.quadraticCurveTo(x0, y0, x0 + cr, y0);
+          ctx.closePath();
+        };
+
+        ctx.save();
+        ctx.beginPath();
+        drawRoundedCardPath();
+        // Cutout 1: Oval horizon window
+        horizonPts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+        ctx.closePath();
+        // Cutout 2: Bottom semicircular band exposing the rotating Date & Month rings (angle 0° to 180°)
+        ctx.moveTo(cx + rMonthOuter + 1, cy);
+        ctx.arc(cx, cy, rMonthOuter + 1, 0, Math.PI, false);
+        ctx.lineTo(cx - rDayInner, cy);
+        ctx.arc(cx, cy, rDayInner, Math.PI, 0, true);
+        ctx.closePath();
+
+        ctx.fillStyle = '#3a5ca9';
+        ctx.fill('evenodd');
+        ctx.restore();
+
+        // Crisp subtle border around the rotatable blue card
+        ctx.beginPath();
+        drawRoundedCardPath();
+        ctx.strokeStyle = 'rgba(147, 197, 253, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // 2. Bright Sky-Blue Oval Bezel Border (just like Hanlin!)
+        ctx.beginPath();
+        horizonPts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+        ctx.closePath();
+        ctx.strokeStyle = '#56c6f6';
+        ctx.lineWidth = 4.5;
+        ctx.stroke();
+
+        // 3. Declination Crosshair & Vertical Scale (-60 to 80) inside the sky window (transparent plastic markings on outer sleeve)
+        ctx.save();
+        ctx.beginPath();
+        horizonPts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+        ctx.clip();
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+        ctx.lineWidth = 0.85;
+        // Vertical N-S meridian line
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 156.5 * degScale);
+        ctx.lineTo(cx, cy + 23.5 * degScale);
+        ctx.stroke();
+        // Horizontal E-W line through NCP
+        ctx.beginPath();
+        ctx.moveTo(cx - 95 * degScale, cy);
+        ctx.lineTo(cx + 95 * degScale, cy);
+        ctx.stroke();
+
+        // Declination tick numbers along N-S meridian (-60 to +80)
+        ctx.font = '7.5px monospace';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        for (let dec = -60; dec <= 80; dec += 10) {
+          const yTick = cy - (90 - dec) * degScale;
+          ctx.beginPath();
+          ctx.moveTo(cx - 3, yTick);
+          ctx.lineTo(cx + 3, yTick);
+          ctx.stroke();
+          ctx.fillText(String(dec), cx - 5, yTick);
+        }
+
+        // Optional 高度角透明片 (Altitude-Azimuth Transparent Overlay)
+        if (plState.showAltAz) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+          ctx.lineWidth = 1.0;
+          // Altitude circles 30° and 60°
+          [30, 60].forEach(altDeg => {
+            const aRad = altDeg * Math.PI / 180;
+            ctx.beginPath();
+            for (let azDeg = 0; azDeg <= 360; azDeg += 5) {
+              const A = azDeg * Math.PI / 180;
+              const sinDec = Math.sin(aRad) * Math.sin(LAT_RAD) + Math.cos(aRad) * Math.cos(LAT_RAD) * Math.cos(A);
+              const decRad = Math.asin(Math.max(-1, Math.min(1, sinDec)));
+              const cosDec = Math.cos(decRad);
+              const sinHA = (-Math.cos(aRad) * Math.sin(A)) / (cosDec || 1e-6);
+              const cosHA = (Math.sin(aRad) - Math.sin(LAT_RAD) * sinDec) / (Math.cos(LAT_RAD) * (cosDec || 1e-6));
+              const haRad = Math.atan2(sinHA, cosHA);
+              const r = (90 - decRad * 180 / Math.PI) * degScale;
+              const theta = -Math.PI / 2 - haRad;
+              const px = cx + r * Math.cos(theta), py = cy + r * Math.sin(theta);
+              if (azDeg === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.stroke();
+            // Label 30° / 60° on south meridian
+            const decM = 23.5 - (90 - altDeg);
+            const yM = cy - (90 - decM) * degScale;
+            ctx.fillStyle = '#7dd3fc';
+            ctx.font = 'bold 8.5px sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(`仰角${altDeg}°`, cx + 5, yM);
+          });
+          // Zenith (+) mark at Dec = +23.5°, HA = 0
+          const zY = cy - (90 - 23.5) * degScale;
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(cx - 6, zY); ctx.lineTo(cx + 6, zY);
+          ctx.moveTo(cx, zY - 6); ctx.lineTo(cx, zY + 6);
+          ctx.stroke();
+          ctx.fillStyle = '#7dd3fc';
+          ctx.fillText('天頂(90°)', cx + 8, zY);
+        }
+
+        ctx.restore(); // End oval clip
+
+        // 4. 8-Direction Labels & 地平線 around the sky-blue oval rim
+        const dirDefs = [
+          { label: '南',   az: 180, off: 11 },
+          { label: '東南', az: 135, off: 13 },
+          { label: '東',   az: 90,  off: 11 },
+          { label: '東北', az: 45,  off: 13 },
+          { label: '北',   az: 0,   off: 11 },
+          { label: '西北', az: 315, off: 13 },
+          { label: '西',   az: 270, off: 11 },
+          { label: '西南', az: 225, off: 13 }
+        ];
+        const rotDeg = ((rot * 180 / Math.PI) % 360 + 360) % 360;
+        dirDefs.forEach(d => {
+          // Exact horizon point for Azimuth A (altitude = 0)
+          const A = d.az * Math.PI / 180;
+          const sinDec = Math.cos(LAT_RAD) * Math.cos(A);
+          const decRad = Math.asin(sinDec);
+          const sinHA = -Math.sin(A) / Math.cos(decRad);
+          const cosHA = (-Math.sin(LAT_RAD) * sinDec) / (Math.cos(LAT_RAD) * Math.cos(decRad));
+          const haRad = Math.atan2(sinHA, cosHA);
+          const r = (90 - decRad * 180 / Math.PI) * degScale;
+          const theta = -Math.PI / 2 - haRad;
+          const hx = cx + r * Math.cos(theta);
+          const hy = cy + r * Math.sin(theta);
+          // Outward unit vector from oval center (cx, cy - 66.5*degScale)
+          const ovalCenterY = cy - 66.5 * degScale;
+          const vx = hx - cx, vy = hy - ovalCenterY;
+          const vlen = Math.hypot(vx, vy) || 1;
+          const lx = hx + (vx / vlen) * d.off;
+          const ly = hy + (vy / vlen) * d.off;
+          // Check if this direction is closest to the bottom (faced by student)
+          let diff = Math.abs(rotDeg - d.az);
+          if (diff > 180) diff = 360 - diff;
+          const isFaced = (diff < 22.5);
+
+          ctx.save();
+          ctx.translate(lx, ly);
+          ctx.rotate(-rot);
+          if (isFaced) {
+            ctx.beginPath();
+            ctx.arc(0, 0, d.label.length > 1 ? 12 : 9.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#facc15';
+            ctx.fill();
+            ctx.fillStyle = '#0f172a';
+          } else {
+            ctx.fillStyle = '#ffffff';
+          }
+          ctx.font = 'bold 10.5px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(d.label, 0, 0.5);
+          ctx.restore();
+        });
+
+        // "地平線" labels at upper-left & upper-right of oval
+        ctx.font = '9px sans-serif';
+        ctx.fillStyle = '#e0f2fe';
+        ctx.save();
+        ctx.translate(cx - W * 0.16, cy - H * 0.322);
+        ctx.rotate(-0.34);
+        ctx.fillText('地平線', 0, 0);
+        ctx.restore();
+        ctx.save();
+        ctx.translate(cx + W * 0.16, cy - H * 0.322);
+        ctx.rotate(0.34);
+        ctx.fillText('地平線', 0, 0);
+        ctx.restore();
+
+        // 5. Lower Sleeve Title "星座盤" & Star Magnitude Legend (exact Hanlin style)
+        ctx.font = `900 ${Math.round(W * 0.072)}px sans-serif`;
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('星 座 盤', cx, cy + H * 0.138);
+
+        // Legend row: 一等星, 二等星, 三等星, 四等星, 銀河
+        const legY = cy + H * 0.198;
+        const legItems = [
+          { x: cx - W * 0.155, label: '一等星', kind: 'mag1' },
+          { x: cx - W * 0.078, label: '二等星', kind: 'mag2' },
+          { x: cx,             label: '三等星', kind: 'mag3' },
+          { x: cx + W * 0.078, label: '四等星', kind: 'mag4' },
+          { x: cx + W * 0.155, label: '銀河',   kind: 'mw' }
+        ];
+        ctx.font = '8.5px sans-serif';
+        ctx.fillStyle = '#e2e8f0';
+        legItems.forEach(it => {
+          if (it.kind === 'mag1') {
+            ctx.beginPath(); ctx.arc(it.x, legY, 3.6, 0, Math.PI * 2); ctx.fillStyle = '#facc15'; ctx.fill();
+            ctx.beginPath(); ctx.arc(it.x, legY, 2.0, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+          } else if (it.kind === 'mag2') {
+            ctx.beginPath(); ctx.arc(it.x, legY, 3.0, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+          } else if (it.kind === 'mag3') {
+            ctx.beginPath(); ctx.arc(it.x, legY, 2.2, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+          } else if (it.kind === 'mag4') {
+            ctx.beginPath(); ctx.arc(it.x, legY, 1.4, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+          } else {
+            ctx.strokeStyle = 'rgba(226,232,240,0.85)';
+            ctx.setLineDash([1.5, 2]);
+            ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.moveTo(it.x - 10, legY + 1); ctx.quadraticCurveTo(it.x, legY - 4, it.x + 10, legY + 1); ctx.stroke();
+            ctx.setLineDash([]);
+          }
+          ctx.fillStyle = '#f1f5f9';
+          ctx.textAlign = 'center';
+          ctx.fillText(it.label, it.x, legY + 12);
+        });
+
+        // 6. Fixed Bottom Semicircular TIME SCALE on the Blue Sleeve (下午六時 -> 子夜零時 -> 上午六時)
+        // White border along rDayInner arc
+        ctx.beginPath();
+        ctx.arc(cx, cy, rDayInner, 0, Math.PI, false);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+
+        // Fine 20-minute & 1-hour white tick marks along the inner edge of the bottom semicircle
+        for (let step = 0; step <= 36; step++) {
+          const hour = 18 + step / 3; // 18:00 to 30:00 (= 06:00)
+          const ang = getTimeAngle(hour);
+          const isHour = (step % 3 === 0);
+          const tickLen = isHour ? 13 : 6;
+          ctx.beginPath();
+          ctx.moveTo(cx + rDayInner * Math.cos(ang), cy + rDayInner * Math.sin(ang));
+          ctx.lineTo(cx + (rDayInner - tickLen) * Math.cos(ang), cy + (rDayInner - tickLen) * Math.sin(ang));
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = isHour ? 1.2 : 0.7;
+          ctx.stroke();
+        }
+
+        // Chinese hour labels (matching the Hanlin sleeve exactly!)
+        const hourLabels = [
+          { h: 18, txt: '下午六時' },
+          { h: 19, txt: '七時' },
+          { h: 20, txt: '八時' },
+          { h: 21, txt: '九時' },
+          { h: 22, txt: '十時' },
+          { h: 23, txt: '十一時' },
+          { h: 24, txt: '子夜零時' },
+          { h: 25, txt: '一時' },
+          { h: 26, txt: '二時' },
+          { h: 27, txt: '三時' },
+          { h: 28, txt: '四時' },
+          { h: 29, txt: '五時' },
+          { h: 30, txt: '上午六時' }
+        ];
+        ctx.font = 'bold 8.5px sans-serif';
+        ctx.fillStyle = '#ffffff';
+        hourLabels.forEach(item => {
+          const ang = getTimeAngle(item.h);
+          const rLbl = rDayInner - 19;
+          const lx = cx + rLbl * Math.cos(ang);
+          const ly = cy + rLbl * Math.sin(ang);
+          ctx.textAlign = item.h === 18 ? 'left' : (item.h === 30 ? 'right' : 'center');
+          ctx.textBaseline = 'middle';
+          const xAdj = item.h === 18 ? lx + 2 : (item.h === 30 ? lx - 2 : lx);
+          ctx.fillText(item.txt, xAdj, ly);
+        });
+
+        // Current aligned Time pointer triangle (highlights exact current hour on the bottom semicircle when 18:00-06:00)
+        const curH = (((plState.minutes / 60) % 24) + 24) % 24;
+        if (curH >= 17.9 || curH <= 6.1) {
+          const aCur = getTimeAngle(curH);
+          const tx = cx + (rDayInner - 2) * Math.cos(aCur);
+          const ty = cy + (rDayInner - 2) * Math.sin(aCur);
+          ctx.save();
+          ctx.translate(tx, ty);
+          ctx.rotate(aCur);
+          ctx.fillStyle = '#facc15';
+          ctx.strokeStyle = '#b91c1c';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(4, 0);
+          ctx.lineTo(-7, -4.5);
+          ctx.lineTo(-7, 4.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Left & Right yellow "觀測" headers above 下午六時 & 上午六時
+        const drawObsHeader = (xCenter, cols) => {
+          const yTop = cy - 30;
+          // Yellow rounded badge "觀測" (path-based for universal compatibility)
+          ctx.fillStyle = '#facc15';
+          const rx = xCenter - 16, ry = yTop - 9, rw = 32, rh = 13, rad = 6;
+          ctx.beginPath();
+          ctx.moveTo(rx + rad, ry);
+          ctx.lineTo(rx + rw - rad, ry);
+          ctx.quadraticCurveTo(rx + rw, ry, rx + rw, ry + rad);
+          ctx.lineTo(rx + rw, ry + rh - rad);
+          ctx.quadraticCurveTo(rx + rw, ry + rh, rx + rw - rad, ry + rh);
+          ctx.lineTo(rx + rad, ry + rh);
+          ctx.quadraticCurveTo(rx, ry + rh, rx, ry + rh - rad);
+          ctx.lineTo(rx, ry + rad);
+          ctx.quadraticCurveTo(rx, ry, rx + rad, ry);
+          ctx.closePath();
+          ctx.fill();
+          ctx.font = 'bold 9px sans-serif';
+          ctx.fillStyle = '#0f172a';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('觀測', xCenter, yTop - 2.5);
+
+          ctx.font = '8px sans-serif';
+          ctx.fillStyle = '#ffffff';
+          cols.forEach((pair, idx) => {
+            const xCol = xCenter + (idx - 1) * 12;
+            ctx.fillText(pair[0], xCol, yTop + 10);
+            ctx.fillText(pair[1], xCol, yTop + 20);
+          });
+        };
+        drawObsHeader(cx - (rDayInner + rMonthOuter) * 0.5, [['月','分'], ['日','期'], ['時','刻']]);
+        drawObsHeader(cx + (rDayInner + rMonthOuter) * 0.5, [['時','刻'], ['日','期'], ['月','分']]);
+      }
+
+      // Center rivet at North Celestial Pole (北極星)
+      ctx.beginPath();
+      ctx.arc(cx, cy, 3.0, 0, Math.PI * 2);
+      ctx.fillStyle = '#facc15';
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function togglePlanispherePlay() {
+      plState.playing = !plState.playing;
+      const btn = document.getElementById('btn-pl-play');
+      btn.textContent = plState.playing ? '⏸ 暫停推移' : '▶ 播放東升西落';
+      if (plState.playing) {
+        const tick = () => {
+          if (!plState.playing) return;
+          plState.minutes = (plState.minutes + 4) % 1440;
+          syncPlControlsFromState();
+          drawPlanisphere();
+          plState.rafId = requestAnimationFrame(tick);
+        };
+        plState.rafId = requestAnimationFrame(tick);
+      } else if (plState.rafId) {
+        cancelAnimationFrame(plState.rafId);
+      }
+    }
+
+    // Planisphere dual-layer drag interaction:
+    // - Drag colored Month/Date ring or inner sky -> rotates INNER DISC (aligns Date & Time)
+    // - Drag blue outer sleeve -> rotates OUTER SLEEVE (changes Facing Direction N/S/E/W)
+    (function initPlanisphereInteraction() {
+      const canvas = document.getElementById('planisphereCanvas');
+      let moved = false;
+
+      const getPos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        return { x, y, cx: plState.geom.cx || rect.width * 0.5, cy: plState.geom.cy || rect.height * 0.5 };
+      };
+
+      const detectDragTarget = (p) => {
+        if (!plState.showOuter) return 'inner';
+        if (!plState.showInner) return 'outer';
+        // Transform pointer into outer sleeve's local unrotated frame
+        const dx = (p.x - p.cx) / plState.zoom;
+        const dy = (p.y - p.cy) / plState.zoom;
+        const c = Math.cos(-plState.outerRot), s = Math.sin(-plState.outerRot);
+        const lx = dx * c - dy * s;
+        const ly = dx * s + dy * c;
+        const dist = Math.hypot(lx, ly);
+        const { rDayInner, rMonthOuter, degScale } = plState.geom;
+
+        // 1. Grabbed the exposed semicircular Colored Month + White Date ring? -> rotate INNER disc!
+        if (ly >= -8 && dist >= rDayInner - 6 && dist <= rMonthOuter + 12) return 'inner';
+        // 2. Grabbed inside the upper oval sky window? -> rotate INNER disc!
+        const ovalCy = -66.5 * degScale;
+        const normX = lx / (95 * degScale);
+        const normY = (ly - ovalCy) / (90 * degScale);
+        if (normX * normX + normY * normY <= 1.0) return 'inner';
+        // 3. Otherwise grabbed the blue outer sleeve! -> rotate OUTER sleeve (facing direction)!
+        return 'outer';
+      };
+
+      const startDrag = (e) => {
+        const p = getPos(e);
+        plState.dragging = true;
+        plState.dragTarget = detectDragTarget(p);
+        moved = false;
+        plState.lastDragAngle = Math.atan2(p.y - p.cy, p.x - p.cx);
+        const hint = document.getElementById('pl-drag-hint');
+        if (hint) {
+          hint.textContent = plState.dragTarget === 'inner'
+            ? '🔄 正在轉動「內盤」（對準日期與時刻）'
+            : '🧭 正在轉動「外盤」（調整面向方位）';
+        }
+      };
+
+      const onDrag = (e) => {
+        if (!plState.dragging) return;
+        const p = getPos(e);
+        const ang = Math.atan2(p.y - p.cy, p.x - p.cx);
+        let delta = ang - plState.lastDragAngle;
+        if (delta > Math.PI) delta -= Math.PI * 2;
+        if (delta < -Math.PI) delta += Math.PI * 2;
+        if (Math.abs(delta) > 0.004) {
+          moved = true;
+          if (plState.dragTarget === 'inner') {
+            // Dragging the colored Month/Date ring counter-clockwise (delta < 0) advances time (+minutes)!
+            const deltaMin = (-delta / (Math.PI * 2)) * 1440;
+            plState.minutes = (plState.minutes + deltaMin + 1440) % 1440;
+          } else {
+            // Dragging the blue outer sleeve rotates the whole planisphere's facing orientation!
+            plState.outerRot += delta;
+          }
+          plState.lastDragAngle = ang;
+          syncPlControlsFromState();
+          drawPlanisphere();
+        }
+      };
+
+      const endDrag = (e) => {
+        if (!plState.dragging) return;
+        plState.dragging = false;
+        const hint = document.getElementById('pl-drag-hint');
+        if (hint) hint.textContent = '拖曳彩色盤轉「內盤」・拖曳藍殼轉「外盤方位」';
+        if (!moved) {
+          const rect = canvas.getBoundingClientRect();
+          const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+          const clientY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
+          const x = clientX - rect.left, y = clientY - rect.top;
+          let best = null, bestD = 18;
+          plState.starHits.forEach(h => {
+            const d = Math.hypot(h.sx - x, h.sy - y);
+            if (d < bestD) { bestD = d; best = h.id; }
+          });
+          if (best) {
+            plState.selectedStar = best;
+            const s = STARS[best];
+            document.getElementById('pl-star-info').innerHTML = `
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-[var(--primary)]">⭐ ${s.name}（${s.const}）</span>
+                <span class="text-xs font-mono px-1.5 py-0.5 rounded bg-black/10">${s.mag} 等星・${s.season}季</span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${s.note}</p>
+            `;
+            drawPlanisphere();
+          }
+        }
+      };
+
+      canvas.addEventListener('mousedown', startDrag);
+      window.addEventListener('mousemove', onDrag);
+      window.addEventListener('mouseup', endDrag);
+      canvas.addEventListener('touchstart', startDrag, { passive: true });
+      window.addEventListener('touchmove', onDrag, { passive: true });
+      window.addEventListener('touchend', endDrag);
+    })();
+
+    // =========================================================================
+    // 4. MODULE 2: FOUR SEASONS STARRY SKY (四季星空)
+    // =========================================================================
+    const SEASON_DATA = {
+      spring: {
+        title: '春季星空（約 3～5 月 21:00）',
+        badge: '🌸 春季代表：春季大三角 ＆ 春季大曲線',
+        desc: '春天晚上 9 點，北方高空可見勺子狀的「北斗七星」。順著北斗七星斗柄彎曲延伸，會依序找到橘黃色的「大角星」與藍白色的「角宿一」，稱為「春季大曲線」；再連上獅子座尾巴的「五帝座一」，就組成「春季大三角」！',
+        centerRA: 12.2, centerDec: 22, spanRA: 6.2, spanDec: 76,
+        constellations: ['uma', 'boo', 'vir', 'leo'],
+        featuredStars: ['arcturus', 'spica', 'denebola', 'regulus', 'dubhe', 'alkaid'],
+        asterisms: [
+          { name: '春季大三角', color: '#facc15', dashed: false, path: ['arcturus', 'spica', 'denebola', 'arcturus'] },
+          { name: '春季大曲線', color: '#38bdf8', dashed: true, path: ['alioth', 'mizar', 'alkaid', 'arcturus', 'spica'] }
+        ],
+        milkyWay: false
+      },
+      summer: {
+        title: '夏季星空（約 6～8 月 21:00）',
+        badge: '☀️ 夏季代表：夏季大三角、銀河 ＆ 天蠍座',
+        desc: '夏夜是觀察銀河最棒的季節！「織女星（天琴座）」、「牛郎星（天鷹座）」與「天津四（天鵝座）」組成耀眼的「夏季大三角」，牛郎與織女隔著銀河相望。南方天空還有大型 S 形「天蠍座」，心臟是明顯的紅橘色「心宿二」。',
+        centerRA: 18.6, centerDec: 11, spanRA: 6.5, spanDec: 86,
+        constellations: ['lyr', 'aql', 'cyg', 'sco'],
+        featuredStars: ['vega', 'altair', 'deneb', 'antares', 'sadr', 'shaula'],
+        asterisms: [
+          { name: '夏季大三角', color: '#facc15', dashed: false, path: ['vega', 'altair', 'deneb', 'vega'] }
+        ],
+        milkyWay: true
+      },
+      autumn: {
+        title: '秋季星空（約 9～11 月 21:00）',
+        badge: '🍁 秋季代表：秋季四邊形 ＆ 仙后座',
+        desc: '秋季夜空亮星較少，最醒目的路標是飛馬座與仙女座共同組成的巨大「秋季四邊形」。北方高空則高掛著 W 形的「仙后座」（此時北斗七星已沉到地平線附近），南方天空還有秋季唯一的一等星「北落師門」。',
+        centerRA: 0.2, centerDec: 22, spanRA: 6.0, spanDec: 88,
+        constellations: ['peg', 'and', 'cas', 'psa'],
+        featuredStars: ['alpheratz', 'markab', 'scheat', 'algenib', 'gammaCas', 'fomalhaut'],
+        asterisms: [
+          { name: '秋季四邊形', color: '#fb923c', dashed: false, path: ['markab', 'scheat', 'alpheratz', 'algenib', 'markab'] }
+        ],
+        milkyWay: false
+      },
+      winter: {
+        title: '冬季星空（約 12～2 月 21:00）',
+        badge: '❄️ 冬季代表：冬季大三角 ＆ 冬季大橢圓',
+        desc: '冬天是一年中一等星最多、最璀璨的季節！中央「獵戶座」腰帶三星排成一直線超好辨認。「參宿四（紅橘）」、「天狼星（全天最亮）」與「南河三」組成「冬季大三角」，外圍 6 顆一等星更能串成壯麗的「冬季大橢圓」！',
+        centerRA: 6.1, centerDec: 12, spanRA: 5.5, spanDec: 76,
+        constellations: ['ori', 'cma', 'cmi', 'tau', 'aur', 'gem'],
+        featuredStars: ['sirius', 'betelgeuse', 'procyon', 'rigel', 'aldebaran', 'capella'],
+        asterisms: [
+          { name: '冬季大三角', color: '#facc15', dashed: false, path: ['betelgeuse', 'sirius', 'procyon', 'betelgeuse'] },
+          { name: '冬季大橢圓', color: '#38bdf8', dashed: true, path: ['sirius', 'rigel', 'aldebaran', 'capella', 'pollux', 'procyon', 'sirius'] }
+        ],
+        milkyWay: false
+      }
+    };
+
+    const seasonState = {
+      current: 'spring',
+      showAsterism: true,
+      showConstellations: true,
+      selectedStar: 'arcturus',
+      starHits: []
+    };
+
+    function wrapRA(ra, center) {
+      let d = ra - center;
+      if (d > 12) d -= 24;
+      if (d < -12) d += 24;
+      return d;
+    }
+
+    function selectSeason(key) {
+      seasonState.current = key;
+      seasonState.selectedStar = SEASON_DATA[key].featuredStars[0];
+      ['spring', 'summer', 'autumn', 'winter'].forEach(k => {
+        document.getElementById('season-' + k).setAttribute('aria-pressed', k === key ? 'true' : 'false');
+      });
+      renderSeasonSidebar();
+      drawSeasonSky();
+    }
+
+    function toggleSeasonOption(opt) {
+      if (opt === 'asterism') {
+        seasonState.showAsterism = !seasonState.showAsterism;
+        document.getElementById('btn-sea-asterism').setAttribute('aria-pressed', seasonState.showAsterism);
+      } else {
+        seasonState.showConstellations = !seasonState.showConstellations;
+        document.getElementById('btn-sea-const').setAttribute('aria-pressed', seasonState.showConstellations);
+      }
+      drawSeasonSky();
+    }
+
+    function renderSeasonSidebar() {
+      const d = SEASON_DATA[seasonState.current];
+      document.getElementById('season-canvas-title').textContent = d.title;
+      document.getElementById('season-summary-card').innerHTML = `
+        <div class="text-xs font-bold text-[var(--primary)]">${d.badge}</div>
+        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${d.desc}</p>
+      `;
+
+      const listEl = document.getElementById('season-star-list');
+      listEl.innerHTML = d.featuredStars.map(id => {
+        const s = STARS[id];
+        const active = (id === seasonState.selectedStar);
+        return `
+          <button onclick="selectSeasonStar('${id}')"
+            class="flex items-center justify-between gap-1 px-2 py-1.5 rounded-lg border text-left text-xs cursor-pointer transition-colors ${active ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold' : 'border-[var(--border)] bg-transparent hover:border-[var(--primary)]'}">
+            <span class="flex items-center gap-1.5 truncate">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-black/20" style="background:${s.color}"></span>
+              <span class="truncate">${s.name}</span>
+            </span>
+            <span class="text-[11px] opacity-80 shrink-0">${s.const.replace('(北斗)','')}</span>
+          </button>
+        `;
+      }).join('');
+
+      const sel = STARS[seasonState.selectedStar];
+      if (sel) {
+        document.getElementById('season-star-detail').innerHTML = `
+          <span class="font-bold text-[var(--foreground)]">${sel.name}（${sel.const}｜${sel.mag} 等星）：</span>${sel.note}
+        `;
+      }
+    }
+
+    function selectSeasonStar(id) {
+      seasonState.selectedStar = id;
+      renderSeasonSidebar();
+      drawSeasonSky();
+    }
+
+    function drawSeasonSky() {
+      const canvas = document.getElementById('seasonCanvas');
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width, H = rect.height;
+      const data = SEASON_DATA[seasonState.current];
+
+      // Sky gradient
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#070f26');
+      bg.addColorStop(0.6, '#0d1b3e');
+      bg.addColorStop(1, '#091128');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const proj = (ra, dec) => {
+        // Sky view: larger RA (East) is on the LEFT, smaller RA (West) is on the RIGHT
+        const dRA = wrapRA(ra, data.centerRA);
+        const x = W * 0.5 - (dRA / data.spanRA) * (W * 0.84);
+        const y = H * 0.52 - ((dec - data.centerDec) / data.spanDec) * (H * 0.82);
+        return { x, y };
+      };
+
+      // Summer Milky Way soft glowing band
+      if (data.milkyWay) {
+        ctx.save();
+        const p1 = proj(20.6, 44);
+        const p2 = proj(17.5, -28);
+        ctx.strokeStyle = 'rgba(148, 197, 255, 0.13)';
+        ctx.lineWidth = Math.min(W, H) * 0.18;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.08)';
+        ctx.lineWidth = Math.min(W, H) * 0.09;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Faint background stars
+      BG_STARS.forEach(bs => {
+        const p = proj(bs.ra, bs.dec);
+        if (p.x < 0 || p.x > W || p.y < 0 || p.y > H) return;
+        ctx.fillStyle = `rgba(226, 232, 240, ${bs.alpha * 0.55})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, bs.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Asterism geometric lines (Triangles / Curve / Square / Hexagon)
+      if (seasonState.showAsterism) {
+        data.asterisms.forEach(ast => {
+          ctx.save();
+          ctx.strokeStyle = ast.color;
+          ctx.lineWidth = 2.2;
+          if (ast.dashed) ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          let cxSum = 0, cySum = 0, count = 0;
+          ast.path.forEach((sid, idx) => {
+            const s = STARS[sid];
+            const p = proj(s.ra, s.dec);
+            if (idx === 0) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+            if (idx < ast.path.length - 1 || ast.dashed) { cxSum += p.x; cySum += p.y; count++; }
+          });
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Label asterism
+          if (count > 0) {
+            ctx.font = 'bold 12px sans-serif';
+            ctx.fillStyle = ast.color;
+            ctx.textAlign = 'center';
+            ctx.fillText(ast.name, cxSum / count, cySum / count - 4);
+          }
+          ctx.restore();
+        });
+      }
+
+      // Constellation stick lines
+      if (seasonState.showConstellations) {
+        ctx.strokeStyle = 'rgba(147, 197, 253, 0.55)';
+        ctx.lineWidth = 1.3;
+        data.constellations.forEach(cid => {
+          const c = CONSTELLATIONS.find(x => x.id === cid);
+          if (!c) return;
+          c.lines.forEach(([a, b]) => {
+            const pa = proj(STARS[a].ra, STARS[a].dec);
+            const pb = proj(STARS[b].ra, STARS[b].dec);
+            ctx.beginPath();
+            ctx.moveTo(pa.x, pa.y);
+            ctx.lineTo(pb.x, pb.y);
+            ctx.stroke();
+          });
+        });
+      }
+
+      // Draw stars in this season's constellations
+      const drawnSet = new Set();
+      data.constellations.forEach(cid => {
+        const c = CONSTELLATIONS.find(x => x.id === cid);
+        if (!c) return;
+        drawnSet.add(c.labelStar);
+        c.lines.forEach(([a, b]) => { drawnSet.add(a); drawnSet.add(b); });
+      });
+      data.featuredStars.forEach(id => drawnSet.add(id));
+
+      seasonState.starHits = [];
+      drawnSet.forEach(id => {
+        const s = STARS[id];
+        if (!s) return;
+        const p = proj(s.ra, s.dec);
+        const isFeatured = data.featuredStars.includes(id);
+        const isSelected = (id === seasonState.selectedStar);
+        const r = Math.max(2.2, Math.min(6.0, 4.6 - s.mag * 0.72));
+
+        // Glow
+        const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 3.2);
+        glow.addColorStop(0, s.color);
+        glow.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r * 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (isSelected) {
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r + 6, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        if (isFeatured) {
+          ctx.font = isSelected ? 'bold 12px sans-serif' : '12px sans-serif';
+          ctx.fillStyle = isSelected ? '#fef08a' : '#f1f5f9';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(s.name, p.x + r + 5, p.y - 2);
+        }
+        seasonState.starHits.push({ id, x: p.x, y: p.y });
+      });
+
+      // East/West sky orientation hint
+      ctx.font = '12px sans-serif';
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.75)';
+      ctx.textAlign = 'left';
+      ctx.fillText('← 東方', 10, H - 28);
+      ctx.textAlign = 'right';
+      ctx.fillText('西方 →', W - 10, H - 28);
+    }
+
+    document.getElementById('seasonCanvas').addEventListener('click', (e) => {
+      const rect = e.target.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      let best = null, bestD = 22;
+      seasonState.starHits.forEach(h => {
+        const d = Math.hypot(h.x - x, h.y - y);
+        if (d < bestD) { bestD = d; best = h.id; }
+      });
+      if (best) selectSeasonStar(best);
+    });
+
+    // =========================================================================
+    // 5. MODULE 3: FINDING POLARIS (找北極星互動教學與挑戰)
+    // =========================================================================
+    const polState = {
+      mode: 'dipper', // 'dipper' | 'cassiopeia' | 'challenge'
+      step: 3,        // 1, 2, 3
+      lst: 12.0,      // Spring night (Big Dipper high above Polaris)
+      spinning: false,
+      rafId: null,
+      challengeCorrect: 0,
+      challengeSolved: false,
+      challengeHint: false,
+      challengeMethod: 'dipper',
+      challengeFeedback: '',
+      clickedWrong: null,
+      polarisPt: { x: 0, y: 0 },
+      starPts: {}
+    };
+
+    const POLARIS_STEPS = {
+      dipper: [
+        '1. 在北方天空找到像大勺子一樣的「北斗七星」（屬於大熊座）。',
+        '2. 找出勺口外側的兩顆指極星：「天璇（勺底）」與「天樞（勺口）」。',
+        '3. 從「天璇」向「天樞」方向連線，再往外延伸約 5 倍兩星距離，就會遇到「北極星」！'
+      ],
+      cassiopeia: [
+        '1. 秋冬北斗七星較低，改找北方高空像英文字母 W（或 M）形的「仙后座」。',
+        '2. 將仙后座外側兩邊（王良一→王良四、閣道二→閣道三）往外延伸，相交於一點 P。',
+        '3. 從交點 P 連向正中央的星（策），再往外延伸約 5 倍距離，就能找到「北極星」！'
+      ]
+    };
+
+    function setPolarisMode(mode) {
+      polState.mode = mode;
+      ['dipper', 'cass', 'challenge'].forEach(k => {
+        const match = (k === 'cass' && mode === 'cassiopeia') || (k === mode);
+        document.getElementById('pol-mode-' + k).setAttribute('aria-pressed', match ? 'true' : 'false');
+      });
+
+      const learnEl = document.getElementById('polaris-learn-panel');
+      const chalEl = document.getElementById('polaris-challenge-panel');
+      const scorePill = document.getElementById('polaris-score-pill');
+
+      if (mode === 'challenge') {
+        learnEl.classList.add('hidden');
+        chalEl.classList.remove('hidden');
+        scorePill.classList.remove('hidden');
+        if (polState.spinning) togglePolarisSpin();
+        newPolarisChallenge();
+      } else {
+        learnEl.classList.remove('hidden');
+        chalEl.classList.add('hidden');
+        scorePill.classList.add('hidden');
+        polState.step = 3;
+        polState.lst = (mode === 'dipper') ? 12.2 : 0.6;
+        document.getElementById('pol-guide-title').textContent =
+          mode === 'dipper' ? '🥄 春夏：北斗七星 5 倍延伸法' : '🇼 秋冬：仙后座 5 倍延伸法';
+        document.getElementById('polaris-status-pill').textContent =
+          mode === 'dipper' ? '教學模式：利用北斗七星找北極星（春夏適用）' : '教學模式：利用仙后座找北極星（秋冬適用）';
+        renderPolarisSteps();
+        drawPolarisSky();
+      }
+    }
+
+    function renderPolarisSteps() {
+      const steps = POLARIS_STEPS[polState.mode === 'cassiopeia' ? 'cassiopeia' : 'dipper'];
+      document.getElementById('pol-step-badge').textContent = `步驟 ${polState.step} / 3`;
+      document.getElementById('pol-steps-list').innerHTML = steps.map((txt, idx) => {
+        const sNum = idx + 1;
+        const active = sNum === polState.step;
+        const done = sNum < polState.step;
+        return `
+          <button onclick="setPolarisStep(${sNum})"
+            class="w-full text-left p-2 rounded-lg border text-xs leading-relaxed cursor-pointer transition-colors ${active ? 'border-[var(--primary)] bg-[var(--primary)]/10 text-[var(--foreground)] font-semibold' : done ? 'border-[var(--card-border)] text-[var(--foreground)]' : 'border-[var(--card-border)] text-[var(--muted-foreground)] opacity-75'}">
+            ${txt}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function setPolarisStep(n) { polState.step = n; renderPolarisSteps(); drawPolarisSky(); }
+    function prevPolarisStep() { polState.step = Math.max(1, polState.step - 1); renderPolarisSteps(); drawPolarisSky(); }
+    function nextPolarisStep() { polState.step = Math.min(3, polState.step + 1); renderPolarisSteps(); drawPolarisSky(); }
+
+    function newPolarisChallenge() {
+      // Randomly pick spring/summer (Dipper prominent) or autumn/winter (Cassiopeia prominent)
+      const useDipper = Math.random() < 0.5;
+      polState.challengeMethod = useDipper ? 'dipper' : 'cassiopeia';
+      polState.lst = useDipper ? (9.5 + Math.random() * 5.5) : ((21.5 + Math.random() * 5.5) % 24);
+      polState.challengeSolved = false;
+      polState.challengeHint = false;
+      polState.clickedWrong = null;
+      document.getElementById('btn-pol-hint').textContent = '💡 顯示輔助延伸線';
+      document.getElementById('polaris-status-pill').textContent = '實戰挑戰：請在北方夜空中點出北極星！';
+      document.getElementById('pol-challenge-prompt').textContent = useDipper
+        ? '現在是春夏夜空，北斗七星高掛在北方！請從斗口「天璇 → 天樞」往外延伸 5 倍距離，點出北極星。'
+        : '現在是秋冬夜空，仙后座高掛在北方！請利用 W 形仙后座兩側交點連向中間星再延伸 5 倍，點出北極星。';
+      document.getElementById('pol-challenge-feedback').innerHTML = '👆 請直接點擊左側星圖中的「北極星」！';
+      drawPolarisSky();
+    }
+
+    function toggleChallengeHint() {
+      polState.challengeHint = !polState.challengeHint;
+      document.getElementById('btn-pol-hint').textContent = polState.challengeHint ? '🙈 隱藏輔助延伸線' : '💡 顯示輔助延伸線';
+      drawPolarisSky();
+    }
+
+    function togglePolarisSpin() {
+      polState.spinning = !polState.spinning;
+      document.getElementById('btn-pol-spin').textContent = polState.spinning ? '⏸ 停止旋轉' : '▶ 模擬整夜旋轉';
+      if (polState.spinning) {
+        const tick = () => {
+          if (!polState.spinning) return;
+          polState.lst = (polState.lst + 0.04) % 24;
+          drawPolarisSky();
+          polState.rafId = requestAnimationFrame(tick);
+        };
+        polState.rafId = requestAnimationFrame(tick);
+      } else if (polState.rafId) {
+        cancelAnimationFrame(polState.rafId);
+      }
+    }
+
+    function drawPolarisSky() {
+      const canvas = document.getElementById('polarisCanvas');
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width, H = rect.height;
+      // Place North Celestial Pole in center-lower sky (realistic Taiwan 23.5° elevation feel, with room above & around)
+      const ncpX = W * 0.5;
+      const ncpY = H * 0.56;
+      const scale = Math.min(W, H) * 0.0086; // pixels per degree from NCP
+
+      // Sky gradient
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#050b1d');
+      sky.addColorStop(0.72, '#0c1b3d');
+      sky.addColorStop(1, '#16294f');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      // Facing NORTH view:
+      // At upper culmination (HA = 0): star is straight ABOVE Polaris (y < ncpY)
+      // Stars move COUNTER-CLOCKWISE around Polaris as LST increases!
+      // Check: East is RIGHT (HA = -6h), Above is HA = 0, West is LEFT (HA = +6h), Below is HA = 12h.
+      const projNorth = (ra, dec) => {
+        const distDeg = 90 - dec;
+        const r = distDeg * scale;
+        const haRad = (polState.lst - ra) * (Math.PI / 12);
+        // HA=0 -> top (0, -r); HA=-PI/2 (East) -> right (+r, 0); HA=+PI/2 (West) -> left (-r, 0)
+        const x = ncpX - r * Math.sin(haRad);
+        const y = ncpY - r * Math.cos(haRad);
+        return { x, y };
+      };
+
+      // Subtle concentric star-trail rings around Polaris when spinning
+      ctx.strokeStyle = polState.spinning ? 'rgba(148, 163, 184, 0.22)' : 'rgba(148, 163, 184, 0.08)';
+      ctx.lineWidth = 1;
+      [15, 30, 45].forEach(deg => {
+        ctx.beginPath();
+        ctx.arc(ncpX, ncpY, deg * scale, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      // Background faint stars in northern sky
+      BG_STARS.forEach(bs => {
+        if (bs.dec < 20) return;
+        const p = projNorth(bs.ra, bs.dec);
+        if (p.x < 0 || p.x > W || p.y < 0 || p.y > H) return;
+        ctx.fillStyle = `rgba(226, 232, 240, ${bs.alpha * 0.55})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, bs.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Horizon silhouette at bottom (representing Northern horizon)
+      const horizonY = H - 22;
+
+      // Compute points for UMa, Cas, UMi
+      const polarIds = ['polaris','kochab','pherkad','yildun','epsUMi','zetaUMi','etaUMi',
+        'dubhe','merak','phecda','megrez','alioth','mizar','alkaid',
+        'caph','schedar','gammaCas','ruchbah','segin'];
+      polState.starPts = {};
+      polarIds.forEach(id => {
+        polState.starPts[id] = projNorth(STARS[id].ra, STARS[id].dec);
+      });
+      polState.polarisPt = polState.starPts.polaris;
+
+      // Draw UMa & Cas constellation lines
+      const drawConstLines = (cid, color, width) => {
+        const c = CONSTELLATIONS.find(x => x.id === cid);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        c.lines.forEach(([a, b]) => {
+          const pa = polState.starPts[a], pb = polState.starPts[b];
+          ctx.beginPath();
+          ctx.moveTo(pa.x, pa.y);
+          ctx.lineTo(pb.x, pb.y);
+          ctx.stroke();
+        });
+      };
+
+      const isChallenge = (polState.mode === 'challenge');
+      const showGuideMethod = isChallenge
+        ? (polState.challengeHint || polState.challengeSolved ? polState.challengeMethod : null)
+        : polState.mode;
+      const guideStep = isChallenge ? 3 : polState.step;
+
+      // Always show UMa and Cas lines; only show UMi when not hidden in unsolved challenge
+      drawConstLines('uma', showGuideMethod === 'dipper' ? 'rgba(96, 165, 250, 0.9)' : 'rgba(148, 163, 184, 0.45)', showGuideMethod === 'dipper' ? 2 : 1.2);
+      drawConstLines('cas', showGuideMethod === 'cassiopeia' ? 'rgba(192, 132, 252, 0.9)' : 'rgba(148, 163, 184, 0.45)', showGuideMethod === 'cassiopeia' ? 2 : 1.2);
+      if (!isChallenge || polState.challengeSolved) {
+        drawConstLines('umi', 'rgba(250, 204, 21, 0.38)', 1.1);
+      }
+
+      // Guide Geometry: Dipper 5x Method
+      if (showGuideMethod === 'dipper' && guideStep >= 2) {
+        const pMerak = polState.starPts.merak;
+        const pDubhe = polState.starPts.dubhe;
+        const pPol = polState.starPts.polaris;
+
+        // Highlight pointer pair (天璇 -> 天樞)
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(pMerak.x, pMerak.y);
+        ctx.lineTo(pDubhe.x, pDubhe.y);
+        ctx.stroke();
+
+        if (guideStep >= 3) {
+          // 5x ticks from Dubhe toward Polaris
+          ctx.save();
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.moveTo(pDubhe.x, pDubhe.y);
+          ctx.lineTo(pPol.x, pPol.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          for (let k = 1; k <= 5; k++) {
+            const tx = pDubhe.x + (pPol.x - pDubhe.x) * (k / 5);
+            const ty = pDubhe.y + (pPol.y - pDubhe.y) * (k / 5);
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.arc(tx, ty, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          // Label "5 倍距離"
+          const mx = (pDubhe.x + pPol.x) / 2;
+          const my = (pDubhe.y + pPol.y) / 2;
+          ctx.font = 'bold 12px sans-serif';
+          ctx.fillStyle = '#fde047';
+          ctx.textAlign = 'center';
+          ctx.fillText('延伸約 5 倍', mx + 24, my);
+          ctx.restore();
+        }
+      }
+
+      // Guide Geometry: Cassiopeia 5x Method
+      if (showGuideMethod === 'cassiopeia' && guideStep >= 2) {
+        const p1 = polState.starPts.caph;
+        const p2 = polState.starPts.schedar;
+        const p3 = polState.starPts.gammaCas;
+        const p4 = polState.starPts.ruchbah;
+        const p5 = polState.starPts.segin;
+        const pPol = polState.starPts.polaris;
+
+        // Line intersection of (p2->p1) and (p4->p5)
+        const intersect = (a, b, c, d) => {
+          const denom = (a.x - b.x) * (c.y - d.y) - (a.y - b.y) * (c.x - d.x);
+          if (Math.abs(denom) < 1e-4) return { x: (b.x + d.x) / 2, y: (b.y + d.y) / 2 };
+          const px = ((a.x * b.y - a.y * b.x) * (c.x - d.x) - (a.x - b.x) * (c.x * d.y - c.y * d.x)) / denom;
+          const py = ((a.x * b.y - a.y * b.x) * (c.y - d.y) - (a.y - b.y) * (c.x * d.y - c.y * d.x)) / denom;
+          return { x: px, y: py };
+        };
+        const ptP = intersect(p2, p1, p4, p5);
+
+        ctx.save();
+        ctx.strokeStyle = '#c084fc';
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(p2.x, p2.y); ctx.lineTo(ptP.x, ptP.y);
+        ctx.moveTo(p4.x, p4.y); ctx.lineTo(ptP.x, ptP.y);
+        ctx.stroke();
+
+        // Point P marker
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#e879f9';
+        ctx.beginPath();
+        ctx.arc(ptP.x, ptP.y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText('交點 P', ptP.x + 8, ptP.y);
+
+        if (guideStep >= 3) {
+          // Highlight 1x base segment (P -> gammaCas)
+          ctx.strokeStyle = '#e879f9';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(ptP.x, ptP.y);
+          ctx.lineTo(p3.x, p3.y);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.moveTo(p3.x, p3.y);
+          ctx.lineTo(pPol.x, pPol.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          for (let k = 1; k <= 5; k++) {
+            const tx = p3.x + (pPol.x - p3.x) * (k / 5);
+            const ty = p3.y + (pPol.y - p3.y) * (k / 5);
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.arc(tx, ty, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          const mx = (p3.x + pPol.x) / 2;
+          const my = (p3.y + pPol.y) / 2;
+          ctx.fillStyle = '#fde047';
+          ctx.textAlign = 'center';
+          ctx.fillText('延伸約 5 倍', mx + 26, my);
+        }
+        ctx.restore();
+      }
+
+      // Draw all polar stars
+      polarIds.forEach(id => {
+        const s = STARS[id];
+        const p = polState.starPts[id];
+        const isPol = (id === 'polaris');
+        const r = Math.max(2.1, Math.min(4.8, 4.1 - s.mag * 0.6));
+
+        const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 3);
+        glow.addColorStop(0, s.color);
+        glow.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r * 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Highlight Polaris when in learn step 3 or solved
+        if (isPol && ((!isChallenge && guideStep >= 3) || polState.challengeSolved)) {
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 11, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.font = 'bold 12px sans-serif';
+          ctx.fillStyle = '#fde047';
+          ctx.textAlign = 'left';
+          ctx.fillText('★ 北極星', p.x + 14, p.y + 4);
+        }
+      });
+
+      // Labels for Big Dipper & Cassiopeia
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#93c5fd';
+      ctx.fillText('北斗七星', polState.starPts.megrez.x, polState.starPts.megrez.y - 12);
+      ctx.fillStyle = '#d8b4fe';
+      ctx.fillText('仙后座', polState.starPts.gammaCas.x, polState.starPts.gammaCas.y - 12);
+
+      // Show wrong click marker in challenge mode
+      if (isChallenge && polState.clickedWrong) {
+        ctx.strokeStyle = '#f87171';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(polState.clickedWrong.x, polState.clickedWrong.y, 10, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Northern Horizon Silhouette
+      ctx.fillStyle = '#09111f';
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      ctx.lineTo(0, horizonY);
+      ctx.quadraticCurveTo(W * 0.25, horizonY - 8, W * 0.5, horizonY);
+      ctx.quadraticCurveTo(W * 0.78, horizonY - 10, W, horizonY + 2);
+      ctx.lineTo(W, H);
+      ctx.closePath();
+      ctx.fill();
+
+      // Rotation direction indicator when spinning
+      if (polState.spinning) {
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillStyle = '#86efac';
+        ctx.textAlign = 'right';
+        ctx.fillText('↺ 繞北極星逆時針旋轉', W - 12, 44);
+      }
+    }
+
+    document.getElementById('polarisCanvas').addEventListener('click', (e) => {
+      if (polState.mode !== 'challenge' || polState.challengeSolved) return;
+      const rect = e.target.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      const dist = Math.hypot(x - polState.polarisPt.x, y - polState.polarisPt.y);
+
+      const fb = document.getElementById('pol-challenge-feedback');
+      if (dist <= 20) {
+        polState.challengeSolved = true;
+        polState.challengeCorrect++;
+        polState.clickedWrong = null;
+        document.getElementById('polaris-score-pill').textContent = `答對：${polState.challengeCorrect} 題`;
+        fb.innerHTML = `<span class="text-[var(--success)] font-bold">🎉 太棒了！你成功找到北極星！</span><br>北極星就位在北方天空中心，按右上角「換一題」繼續挑戰不同季節吧！`;
+        drawPolarisSky();
+      } else {
+        polState.clickedWrong = { x, y };
+        // Check if they clicked another named star
+        let nearestName = '';
+        let minD = 18;
+        Object.entries(polState.starPts).forEach(([id, pt]) => {
+          if (id === 'polaris') return;
+          const d = Math.hypot(x - pt.x, y - pt.y);
+          if (d < minD) { minD = d; nearestName = `${STARS[id].name}（${STARS[id].const}）`; }
+        });
+        fb.innerHTML = nearestName
+          ? `<span class="text-[var(--error)] font-bold">差一點點！</span>你點到的是「${nearestName}」。試試看按下方「顯示輔助延伸線」幫忙定位！`
+          : `<span class="text-[var(--error)] font-bold">還沒找到喔！</span>記得量測 5 倍延伸距離，或點「顯示輔助延伸線」確認方向！`;
+        drawPolarisSky();
+      }
+    });
+
+    // =========================================================================
+    // 6. MODULE 4: GRADE 6 QUIZ (觀星小測驗)
+    // =========================================================================
+    const QUIZ_QUESTIONS = [
+      {
+        q: '關於「北極星」，下列哪一個敘述是正確的？',
+        options: [
+          '北極星是全天空最亮的一顆星',
+          '北極星屬於小熊座，大約是 2 等星，整夜幾乎停在正北方',
+          '北極星只有在冬天才看得到',
+          '北極星每天都會從東邊升起、西邊落下'
+        ],
+        ans: 1,
+        exp: '北極星是小熊座的 2 等星，並不是最亮的星（全天最亮恆星是冬季的天狼星）。因位在地球自轉軸延伸線上，在台灣全年都能在正北方仰角約 23.5°～25° 處看到它！'
+      },
+      {
+        q: '晚上觀星使用星座盤時，如果我們「面朝北方」，應該怎麼拿星座盤才正確？',
+        options: [
+          '平放在地上，讓「北」字指向前方',
+          '高舉過頭、星圖朝上，讓「南」字靠近自己',
+          '高舉過頭、星圖朝下，將「北」字轉向下方靠近自己',
+          '隨便拿，只要對準日期和時刻就好'
+        ],
+        ans: 2,
+        exp: '觀測北方星空時，需將星座盤上的「北」字轉向下方靠近自己，高舉過頭且星圖面朝下對照頭頂天空，此時東西方位才會與真實天空完全吻合。'
+      },
+      {
+        q: '在秋冬季節，北斗七星常會沉到台灣北方地平線附近不易觀察，這時應改用哪個星座找北極星？',
+        options: ['天蠍座', '獵戶座', '仙后座', '獅子座'],
+        ans: 2,
+        exp: '秋冬夜晚 W 形的「仙后座」高掛北方天空，可將外側兩邊延伸交於一點，再與中央亮星連線向外延伸 5 倍距離找到北極星！'
+      },
+      {
+        q: '「夏季大三角」是由哪三顆亮星組成的？',
+        options: [
+          '大角星、角宿一、五帝座一',
+          '織女星、牛郎星、天津四',
+          '參宿四、天狼星、南河三',
+          '北極星、天樞、天璇'
+        ],
+        ans: 1,
+        exp: '夏季大三角是天琴座「織女星」、天鷹座「牛郎星」與天鵝座「天津四」，銀河正好流經牛郎星與織女星之間！'
+      },
+      {
+        q: '同一天晚上從 20:00 持續觀星到 23:00，天空中的星星會如何移動？',
+        options: [
+          '由西向東移動，繞北極星順時針旋轉',
+          '由東向西移動（東升西落），繞北極星逆時針旋轉',
+          '完全固定不動',
+          '全部往南方垂直下沉'
+        ],
+        ans: 1,
+        exp: '因為地球由西向東自轉，我們在地球上會看到太陽與星星每天「東升西落」，對著北方天空看則是繞著北極星「逆時針」旋轉（每小時約 15°）。'
+      },
+      {
+        q: '「冬季星空」一等星特別多，全天空最亮的恆星是哪一顆？',
+        options: ['參宿四（獵戶座）', '心宿二（天蠍座）', '天狼星（大犬座）', '織女星（天琴座）'],
+        ans: 2,
+        exp: '大犬座的「天狼星」星等為 -1.46 等，是全天空最亮的恆星！順著獵戶座腰帶三星往東南方延伸，就能一眼認出這顆閃耀的藍白色亮星。'
+      }
+    ];
+
+    const quizState = { idx: 0, score: 0, answered: false, chosen: -1 };
+
+    function renderQuiz() {
+      const body = document.getElementById('quiz-body');
+      const prog = document.getElementById('quiz-progress');
+
+      if (quizState.idx >= QUIZ_QUESTIONS.length) {
+        prog.textContent = '完成！';
+        const rank = quizState.score === 6 ? '🏆 滿分天文小博士！' : quizState.score >= 4 ? '🌟 觀星小達人！' : '🔭 觀星新手，再玩一次更熟練！';
+        body.innerHTML = `
+          <div class="text-center py-4 space-y-3">
+            <div class="text-2xl font-bold">${quizState.score} / ${QUIZ_QUESTIONS.length} 分</div>
+            <div class="text-sm font-semibold text-[var(--primary)]">${rank}</div>
+            <p class="text-xs text-[var(--muted-foreground)]">你可以切換回上方分頁，再操作一次星座盤或挑戰找北極星喔！</p>
+            <button onclick="restartQuiz()" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
+              重新測驗 ↻
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      const item = QUIZ_QUESTIONS[quizState.idx];
+      prog.textContent = `${quizState.idx + 1} / ${QUIZ_QUESTIONS.length}`;
+
+      body.innerHTML = `
+        <div class="text-sm font-semibold leading-relaxed">${quizState.idx + 1}. ${item.q}</div>
+        <div class="space-y-2">
+          ${item.options.map((opt, i) => {
+            let cls = 'border-[var(--border)] hover:border-[var(--primary)]';
+            if (quizState.answered) {
+              if (i === item.ans) cls = 'border-[var(--success)] bg-[var(--success)]/15 font-semibold';
+              else if (i === quizState.chosen) cls = 'border-[var(--error)] bg-[var(--error)]/15';
+              else cls = 'border-[var(--card-border)] opacity-60';
+            }
+            return `
+              <button ${quizState.answered ? 'disabled' : ''} onclick="answerQuiz(${i})"
+                class="w-full text-left px-3 py-2 rounded-xl border text-xs transition-colors cursor-pointer ${cls}">
+                <span class="font-mono font-bold mr-1.5">${String.fromCharCode(65 + i)}.</span>${opt}
+              </button>
+            `;
+          }).join('')}
+        </div>
+        ${quizState.answered ? `
+          <div class="p-3 rounded-xl border border-[var(--card-border)] text-xs leading-relaxed space-y-2">
+            <div>
+              <span class="font-bold ${quizState.chosen === item.ans ? 'text-[var(--success)]' : 'text-[var(--error)]'}">
+                ${quizState.chosen === item.ans ? '✅ 答對了！' : '❌ 答錯囉！'}
+              </span>
+              <span class="text-[var(--muted-foreground)]">${item.exp}</span>
+            </div>
+            <div class="flex justify-end">
+              <button onclick="nextQuiz()" class="px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
+                ${quizState.idx < QUIZ_QUESTIONS.length - 1 ? '下一題 →' : '看成績 →'}
+              </button>
+            </div>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    function answerQuiz(i) {
+      if (quizState.answered) return;
+      quizState.answered = true;
+      quizState.chosen = i;
+      if (i === QUIZ_QUESTIONS[quizState.idx].ans) quizState.score++;
+      renderQuiz();
+    }
+
+    function nextQuiz() {
+      quizState.idx++;
+      quizState.answered = false;
+      quizState.chosen = -1;
+      renderQuiz();
+    }
+
+    function restartQuiz() {
+      quizState.idx = 0; quizState.score = 0; quizState.answered = false; quizState.chosen = -1;
+      renderQuiz();
+    }
+
+    // =========================================================================
+    // 7. INITIALIZATION & RESPONSIVE REDRAW
+    // =========================================================================
+    function redrawActive() {
+      if (activeTab === 'planisphere') drawPlanisphere();
+      else if (activeTab === 'seasons') drawSeasonSky();
+      else if (activeTab === 'polaris') drawPolarisSky();
+    }
+
+    window.addEventListener('resize', redrawActive);
+    window.addEventListener('themechange', redrawActive);
+
+    // Init all views
+    syncPlControlsFromState();
+    renderSeasonSidebar();
+    renderPolarisSteps();
+    renderQuiz();
+    requestAnimationFrame(drawPlanisphere);
+  </script>
+</body>
+</html>
