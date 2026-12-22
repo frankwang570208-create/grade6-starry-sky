@@ -70,19 +70,19 @@
 
     <!-- ==================== PANEL 1: 星座盤操作 ==================== -->
     <section id="panel-planisphere" role="tabpanel" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
-      <!-- Left: Authentic Hanlin-Style Dual-Rotatable Planisphere Canvas -->
+      <!-- Left: Authentic Hanlin-Style Circular Planisphere (Inner Disc Rotatable Only) -->
       <div class="md:col-span-7 flex flex-col items-center gap-2 min-w-0">
-        <div class="relative w-full max-w-[465px] aspect-square rounded-xl overflow-hidden border border-[var(--border)] bg-[#081226] shadow-sm">
+        <div class="relative w-full max-w-[520px] aspect-square rounded-2xl overflow-hidden border border-[var(--border)] bg-[#081226] shadow-sm">
           <canvas id="planisphereCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
-          <div class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded bg-black/65 text-[#fde68a] text-xs font-mono pointer-events-none">
+          <div class="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/65 text-[#fde68a] text-xs font-mono pointer-events-none">
             <span id="pl-badge-datetime">2月3日 03:00</span>
           </div>
-          <div class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded bg-black/65 text-[#e0f2fe] text-xs pointer-events-none">
+          <div class="absolute top-2 right-2 px-2 py-0.5 rounded bg-black/65 text-[#e0f2fe] text-xs pointer-events-none">
             面朝 <span id="pl-badge-facing">北方</span>
           </div>
         </div>
         <div id="pl-drag-hint" class="text-xs text-[var(--muted-foreground)] text-center">
-          拖曳彩色盤轉「內盤」・拖曳藍殼轉「外盤方位」
+          直接拖曳轉盤即可轉動「內盤」對準日期與時刻（外盤固定不動・點擊亮星看介紹）
         </div>
 
         <!-- Direct Spin & Drag Mode Bar -->
@@ -214,10 +214,10 @@
 
         <!-- Star Info / 4-Step Guide -->
         <div id="pl-star-info" class="p-3 rounded-xl border border-[var(--border)] bg-[var(--card)] space-y-1">
-          <div class="text-xs font-bold text-[var(--primary)]">💡 雙盤真實模擬操作</div>
+          <div class="text-xs font-bold text-[var(--primary)]">💡 星座盤操作步驟</div>
           <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
-            • <strong class="text-[var(--foreground)]">轉動內盤</strong>：拖曳下方彩色月份／日期盤或拉動滑桿，將「日期」對準外盤「時刻」。<br>
-            • <strong class="text-[var(--foreground)]">轉動外盤</strong>：拖曳藍色外殼或點「朝北／南／東／西」，將面向的方位轉到下方靠近自己，高舉過頭即可對照星空！
+            • <strong class="text-[var(--foreground)]">轉動內盤</strong>：直接拖曳轉盤或拉動滑桿，將「日期」對準外盤「時刻」（外盤會鎖定不誤移）。<br>
+            • <strong class="text-[var(--foreground)]">切換面向方位</strong>：點選「朝北／南／東／西」即可將面向的方位轉到下方靠近自己，高舉過頭對照星空！
           </p>
         </div>
       </div>
@@ -804,14 +804,13 @@
 
       const W = rect.width;
       const H = rect.height;
-      // Geometry matching the real Hanlin physical planisphere proportions, centered so outer rotation stays clean
+      // Tight circular planisphere wheel geometry (no bulky square shell -> maximizes sky viewing window!)
       const cx = W * 0.50;
-      const cy = H * 0.50; // North Celestial Pole (北極星) pivot at exact center for smooth 360° outer+inner rotation
-      const cardHalf = Math.min(W, H) * 0.484;
-      const rMonthOuter = Math.min(W, H) * 0.436; // Pulled inward so Month ring stays comfortably inside blue outer sleeve
-      const rMonthInner = Math.min(W, H) * 0.394; // Boundary between Month colors & white Day ring
-      const rDayInner   = Math.min(W, H) * 0.354; // Inner edge of white Day ring (meets blue sleeve)
-      const degScale    = (rDayInner - 3) / 156.5; // Dec -66.5° fits strictly inside rDayInner with zero ring leak!
+      const cy = H * 0.50; // North Celestial Pole (北極星) pivot at exact center
+      const rMonthOuter = Math.min(W, H) * 0.488; // Outer edge of circular planisphere wheel
+      const rMonthInner = Math.min(W, H) * 0.448; // Boundary between Month colors & white Day ring
+      const rDayInner   = Math.min(W, H) * 0.410; // Inner edge of white Day ring (meets circular blue outer mask)
+      const degScale    = (rDayInner - 3) / 156.5; // Dec -66.5° fits strictly inside rDayInner with maximum sky view!
 
       plState.geom = { cx, cy, rDayInner, rMonthOuter, degScale };
 
@@ -1145,35 +1144,23 @@
       }
 
       // =====================================================
-      // LAYER B: OUTER BLUE SLEEVE (外盤：藍色外殼、橢圓地平視窗、半圓時刻刻度與星等圖例)
+      // LAYER B: CIRCULAR OUTER MASK (純圓形外盤：僅保留轉盤範圍，最大化橢圓視窗)
       // =====================================================
       if (plState.showOuter) {
-        // 1. Royal Blue Hanlin Sleeve Card (rounded square) with TWO cutouts:
-        //    (a) Oval sky viewing window in the upper half
-        //    (b) Bottom semicircular arch cutout (rDayInner to rMonthOuter from 0° to 180°) exposing the rotating Date & Month rings!
-        const drawRoundedCardPath = () => {
-          const x0 = cx - cardHalf, y0 = cy - cardHalf, sz = cardHalf * 2, cr = 18;
-          ctx.moveTo(x0 + cr, y0);
-          ctx.lineTo(x0 + sz - cr, y0);
-          ctx.quadraticCurveTo(x0 + sz, y0, x0 + sz, y0 + cr);
-          ctx.lineTo(x0 + sz, y0 + sz - cr);
-          ctx.quadraticCurveTo(x0 + sz, y0 + sz, x0 + sz - cr, y0 + sz);
-          ctx.lineTo(x0 + cr, y0 + sz);
-          ctx.quadraticCurveTo(x0, y0 + sz, x0, y0 + sz - cr);
-          ctx.lineTo(x0, y0 + cr);
-          ctx.quadraticCurveTo(x0, y0, x0 + cr, y0);
-          ctx.closePath();
-        };
-
+        // 1. Sleek Circular Royal-Blue Outer Mask (exactly matches wheel radius rMonthOuter, ZERO square corners!)
+        //    with TWO cutouts:
+        //    (a) Large Oval sky viewing window in the upper half
+        //    (b) Bottom semicircular band (rDayInner to rMonthOuter from 0° to 180°) exposing the rotating Date & Month rings!
         ctx.save();
         ctx.beginPath();
-        drawRoundedCardPath();
+        // Outer circle strictly limited to the wheel boundary (rMonthOuter)
+        ctx.arc(cx, cy, rMonthOuter, 0, Math.PI * 2);
         // Cutout 1: Oval horizon window
         horizonPts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
         ctx.closePath();
         // Cutout 2: Bottom semicircular band exposing the rotating Date & Month rings (angle 0° to 180°)
-        ctx.moveTo(cx + rMonthOuter + 1, cy);
-        ctx.arc(cx, cy, rMonthOuter + 1, 0, Math.PI, false);
+        ctx.moveTo(cx + rMonthOuter + 1.5, cy);
+        ctx.arc(cx, cy, rMonthOuter + 1.5, 0, Math.PI, false);
         ctx.lineTo(cx - rDayInner, cy);
         ctx.arc(cx, cy, rDayInner, Math.PI, 0, true);
         ctx.closePath();
@@ -1182,11 +1169,11 @@
         ctx.fill('evenodd');
         ctx.restore();
 
-        // Crisp subtle border around the rotatable blue card
+        // Crisp circular outer rim around the upper half of the wheel
         ctx.beginPath();
-        drawRoundedCardPath();
-        ctx.strokeStyle = 'rgba(147, 197, 253, 0.45)';
-        ctx.lineWidth = 1.5;
+        ctx.arc(cx, cy, rMonthOuter, Math.PI, Math.PI * 2, false);
+        ctx.strokeStyle = 'rgba(147, 197, 253, 0.55)';
+        ctx.lineWidth = 1.6;
         ctx.stroke();
 
         // 2. Bright Sky-Blue Oval Bezel Border (just like Hanlin!)
@@ -1330,34 +1317,34 @@
         });
 
         // "地平線" labels at upper-left & upper-right of oval
-        ctx.font = '9px sans-serif';
+        ctx.font = '9.5px sans-serif';
         ctx.fillStyle = '#e0f2fe';
         ctx.save();
-        ctx.translate(cx - W * 0.16, cy - H * 0.322);
+        ctx.translate(cx - W * 0.19, cy - H * 0.372);
         ctx.rotate(-0.34);
         ctx.fillText('地平線', 0, 0);
         ctx.restore();
         ctx.save();
-        ctx.translate(cx + W * 0.16, cy - H * 0.322);
+        ctx.translate(cx + W * 0.19, cy - H * 0.372);
         ctx.rotate(0.34);
         ctx.fillText('地平線', 0, 0);
         ctx.restore();
 
         // 5. Lower Sleeve Title "星座盤" & Star Magnitude Legend (exact Hanlin style)
-        ctx.font = `900 ${Math.round(W * 0.072)}px sans-serif`;
+        ctx.font = `900 ${Math.round(W * 0.082)}px sans-serif`;
         ctx.fillStyle = '#ffffff';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('星 座 盤', cx, cy + H * 0.138);
+        ctx.fillText('星 座 盤', cx, cy + H * 0.165);
 
         // Legend row: 一等星, 二等星, 三等星, 四等星, 銀河
-        const legY = cy + H * 0.198;
+        const legY = cy + H * 0.236;
         const legItems = [
-          { x: cx - W * 0.155, label: '一等星', kind: 'mag1' },
-          { x: cx - W * 0.078, label: '二等星', kind: 'mag2' },
+          { x: cx - W * 0.17,  label: '一等星', kind: 'mag1' },
+          { x: cx - W * 0.085, label: '二等星', kind: 'mag2' },
           { x: cx,             label: '三等星', kind: 'mag3' },
-          { x: cx + W * 0.078, label: '四等星', kind: 'mag4' },
-          { x: cx + W * 0.155, label: '銀河',   kind: 'mw' }
+          { x: cx + W * 0.085, label: '四等星', kind: 'mag4' },
+          { x: cx + W * 0.17,  label: '銀河',   kind: 'mw' }
         ];
         ctx.font = '8.5px sans-serif';
         ctx.fillStyle = '#e2e8f0';
@@ -1425,7 +1412,7 @@
         ctx.fillStyle = '#ffffff';
         hourLabels.forEach(item => {
           const ang = getTimeAngle(item.h);
-          const rLbl = rDayInner - 19;
+          const rLbl = rDayInner - 21;
           const lx = cx + rLbl * Math.cos(ang);
           const ly = cy + rLbl * Math.sin(ang);
           ctx.textAlign = item.h === 18 ? 'left' : (item.h === 30 ? 'right' : 'center');
@@ -1456,12 +1443,11 @@
           ctx.restore();
         }
 
-        // Left & Right yellow "觀測" headers above 下午六時 & 上午六時
+        // Left & Right yellow "觀測" headers tucked cleanly inside the circular blue upper shoulder
         const drawObsHeader = (xCenter, cols) => {
-          const yTop = cy - 30;
-          // Yellow rounded badge "觀測" (path-based for universal compatibility)
+          const yTop = cy - 26;
           ctx.fillStyle = '#facc15';
-          const rx = xCenter - 16, ry = yTop - 9, rw = 32, rh = 13, rad = 6;
+          const rx = xCenter - 14, ry = yTop - 8, rw = 28, rh = 12, rad = 5;
           ctx.beginPath();
           ctx.moveTo(rx + rad, ry);
           ctx.lineTo(rx + rw - rad, ry);
@@ -1474,22 +1460,23 @@
           ctx.quadraticCurveTo(rx, ry, rx + rad, ry);
           ctx.closePath();
           ctx.fill();
-          ctx.font = 'bold 9px sans-serif';
+          ctx.font = 'bold 8.5px sans-serif';
           ctx.fillStyle = '#0f172a';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText('觀測', xCenter, yTop - 2.5);
+          ctx.fillText('觀測', xCenter, yTop - 2);
 
-          ctx.font = '8px sans-serif';
+          ctx.font = '7.5px sans-serif';
           ctx.fillStyle = '#ffffff';
           cols.forEach((pair, idx) => {
-            const xCol = xCenter + (idx - 1) * 12;
-            ctx.fillText(pair[0], xCol, yTop + 10);
-            ctx.fillText(pair[1], xCol, yTop + 20);
+            const xCol = xCenter + (idx - 1) * 10;
+            ctx.fillText(pair[0], xCol, yTop + 9);
+            ctx.fillText(pair[1], xCol, yTop + 18);
           });
         };
-        drawObsHeader(cx - (rDayInner + rMonthOuter) * 0.5, [['月','分'], ['日','期'], ['時','刻']]);
-        drawObsHeader(cx + (rDayInner + rMonthOuter) * 0.5, [['時','刻'], ['日','期'], ['月','分']]);
+        const obsXOff = rDayInner + (rMonthOuter - rDayInner) * 0.42;
+        drawObsHeader(cx - obsXOff, [['月','分'], ['日','期'], ['時','刻']]);
+        drawObsHeader(cx + obsXOff, [['時','刻'], ['日','期'], ['月','分']]);
       }
 
       // Center rivet at North Celestial Pole (北極星)
@@ -1522,9 +1509,7 @@
       }
     }
 
-    // Planisphere dual-layer drag interaction:
-    // - Drag colored Month/Date ring or inner sky -> rotates INNER DISC (aligns Date & Time)
-    // - Drag blue outer sleeve -> rotates OUTER SLEEVE (changes Facing Direction N/S/E/W)
+    // Planisphere drag interaction: LOCKED to INNER DISC ONLY (outer blue frame is NEVER dragged!)
     (function initPlanisphereInteraction() {
       const canvas = document.getElementById('planisphereCanvas');
       let moved = false;
@@ -1538,41 +1523,17 @@
         return { x, y, cx: plState.geom.cx || rect.width * 0.5, cy: plState.geom.cy || rect.height * 0.5 };
       };
 
-      const detectDragTarget = (p) => {
-        if (!plState.showOuter) return 'inner';
-        if (!plState.showInner) return 'outer';
-        // Transform pointer into outer sleeve's local unrotated frame
-        const dx = (p.x - p.cx) / plState.zoom;
-        const dy = (p.y - p.cy) / plState.zoom;
-        const c = Math.cos(-plState.outerRot), s = Math.sin(-plState.outerRot);
-        const lx = dx * c - dy * s;
-        const ly = dx * s + dy * c;
-        const dist = Math.hypot(lx, ly);
-        const { rDayInner, rMonthOuter, degScale } = plState.geom;
-
-        // 1. Grabbed the exposed semicircular Colored Month + White Date ring? -> rotate INNER disc!
-        if (ly >= -8 && dist >= rDayInner - 6 && dist <= rMonthOuter + 12) return 'inner';
-        // 2. Grabbed inside the upper oval sky window? -> rotate INNER disc!
-        const ovalCy = -66.5 * degScale;
-        const normX = lx / (95 * degScale);
-        const normY = (ly - ovalCy) / (90 * degScale);
-        if (normX * normX + normY * normY <= 1.0) return 'inner';
-        // 3. Otherwise grabbed the blue outer sleeve! -> rotate OUTER sleeve (facing direction)!
-        return 'outer';
-      };
-
       const startDrag = (e) => {
+        if (!plState.showInner) return;
         const p = getPos(e);
+        // Only start dragging inside the circular planisphere wheel
+        const dist = Math.hypot(p.x - p.cx, p.y - p.cy);
+        if (dist > (plState.geom.rMonthOuter || 240) * plState.zoom + 12) return;
         plState.dragging = true;
-        plState.dragTarget = detectDragTarget(p);
         moved = false;
         plState.lastDragAngle = Math.atan2(p.y - p.cy, p.x - p.cx);
         const hint = document.getElementById('pl-drag-hint');
-        if (hint) {
-          hint.textContent = plState.dragTarget === 'inner'
-            ? '🔄 正在轉動「內盤」（對準日期與時刻）'
-            : '🧭 正在轉動「外盤」（調整面向方位）';
-        }
+        if (hint) hint.textContent = '🔄 正在轉動「內盤」（對準日期與時刻）';
       };
 
       const onDrag = (e) => {
@@ -1584,14 +1545,9 @@
         if (delta < -Math.PI) delta += Math.PI * 2;
         if (Math.abs(delta) > 0.004) {
           moved = true;
-          if (plState.dragTarget === 'inner') {
-            // Dragging the colored Month/Date ring counter-clockwise (delta < 0) advances time (+minutes)!
-            const deltaMin = (-delta / (Math.PI * 2)) * 1440;
-            plState.minutes = (plState.minutes + deltaMin + 1440) % 1440;
-          } else {
-            // Dragging the blue outer sleeve rotates the whole planisphere's facing orientation!
-            plState.outerRot += delta;
-          }
+          // Dragging ONLY rotates the inner disc (counter-clockwise advances time +minutes)!
+          const deltaMin = (-delta / (Math.PI * 2)) * 1440;
+          plState.minutes = (plState.minutes + deltaMin + 1440) % 1440;
           plState.lastDragAngle = ang;
           syncPlControlsFromState();
           drawPlanisphere();
@@ -1602,7 +1558,7 @@
         if (!plState.dragging) return;
         plState.dragging = false;
         const hint = document.getElementById('pl-drag-hint');
-        if (hint) hint.textContent = '拖曳彩色盤轉「內盤」・拖曳藍殼轉「外盤方位」';
+        if (hint) hint.textContent = '直接拖曳轉盤即可轉動「內盤」對準日期與時刻（外盤固定不動・點擊亮星看介紹）';
         if (!moved) {
           const rect = canvas.getBoundingClientRect();
           const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
